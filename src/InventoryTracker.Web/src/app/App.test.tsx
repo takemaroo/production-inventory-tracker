@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { apiRequest } from '../api/http';
 import { signIn, startSession, type PageLoader } from '../session/session';
@@ -78,7 +78,9 @@ describe('AC-34.1: any address without a session goes to the sign-in screen', ()
     expect(screen.getByLabelText('Email')).toBeTruthy();
     expect(screen.getByLabelText('Password')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
-    expect(screen.queryByText(/Signed in as/)).toBeNull();
+    // No frame either: no header, menu or screen is drawn without a session.
+    expect(screen.queryByRole('banner')).toBeNull();
+    expect(screen.queryByRole('navigation')).toBeNull();
     expect(fetchStub).not.toHaveBeenCalled();
   });
 
@@ -90,7 +92,8 @@ describe('AC-34.1: any address without a session goes to the sign-in screen', ()
     await signInThroughTheScreen();
 
     await waitFor(() => expect(currentAddress()).toBe('/production-orders/12?status=Created'));
-    expect(screen.getByText('/production-orders/12?status=Created')).toBeTruthy();
+    // The screen is drawn just after the address changes, so wait for its heading.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Order #12' })).toBeTruthy();
   });
 
   // AC-34.1: Back after signing in does not lead to the sign-in form again (each step replaced its history entry).
@@ -123,7 +126,10 @@ describe('AC-34.2: signing in opens Stock', () => {
     await signInThroughTheScreen();
 
     await waitFor(() => expect(currentAddress()).toBe('/stock'));
-    expect(screen.getByText(/Signed in as/).textContent).toBe('Signed in as maria.lopez@example.com (Manager)');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Stock' })).toBeTruthy();
+    expect(within(screen.getByRole('banner')).getByText(/maria\.lopez@example\.com/).closest('.who')?.textContent).toBe(
+      'maria.lopez@example.com (Manager)',
+    );
   });
 
   // Design 12.3: someone already signed in who opens /sign-in goes to Stock.
@@ -146,7 +152,7 @@ describe('AC-34.2: signing in opens Stock', () => {
     openAt('/sign-in?return=/units');
 
     await waitFor(() => expect(currentAddress()).toBe('/stock'));
-    expect(screen.getByText('/stock')).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Stock' })).toBeTruthy();
   });
 });
 
@@ -156,7 +162,7 @@ describe('AC-34.4: sign-out', () => {
     const view = openAt('/sign-in');
     await screen.findByRole('heading', { name: 'Sign in' });
     await signInThroughTheScreen();
-    const signOutButton = await screen.findByRole('button', { name: 'Sign out' });
+    const signOutButton = within(await screen.findByRole('banner')).getByRole('button', { name: 'Sign out' });
     let pageWhenLoading: string | undefined;
     loadPage.mockImplementation(() => {
       pageWhenLoading = view.container.textContent;
@@ -215,7 +221,7 @@ describe('back-forward cache guard (AC-34.4, risk 23.2)', () => {
     const view = openAt('/sign-in');
     await screen.findByRole('heading', { name: 'Sign in' });
     await signInThroughTheScreen();
-    await screen.findByRole('button', { name: 'Sign out' });
+    within(await screen.findByRole('banner')).getByRole('button', { name: 'Sign out' });
 
     act(() => {
       window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));

@@ -25,9 +25,9 @@ const sources = import.meta.glob<string>(['./**/*.{ts,tsx}', '!./**/*.test.{ts,t
 // src are written from this file's folder, so "../index.html" is src/InventoryTracker.Web/index.html.
 // Not read: package.json and package-lock.json, which npm writes, and node_modules, which is other people's code.
 // One limit (checked on 2026-11-28 with a temporary config): Vitest gives every CSS file as "" unless its own setting
-// `test: { css: { include: [/\.css/] } }` (in vite.config.ts) covers it, even with "?raw". There is no CSS under src
-// yet; the "every file read has text" check below fails as soon as one appears without that setting, so the gap
-// cannot pass in silence.
+// `test: { css: { include: [/\.css/] } }` (in vite.config.ts) covers it, even with "?raw". T-042 added that setting with
+// src/styles/app.css; the "every file read has text" check below, and the stylesheet's own line in the next one, fail
+// if it is ever lost, so the gap cannot pass in silence.
 const everyFile: Readonly<Record<string, string>> = {
   ...import.meta.glob<string>(['./**/*.{ts,tsx,css,html}', '../e2e/**/*.ts', '../*.{ts,html}'], {
     query: '?raw',
@@ -168,12 +168,15 @@ describe('source guard: no raw direction characters (AC-37.3)', () => {
         './format/direction.ts',
         '../index.html',
         '../vite.config.ts',
+        './styles/app.css',
       ]),
     );
     // Each must have been read, not only named: an empty self-read or page would pass the check below with nothing.
     expect(thisFile).toContain('source guard: no raw direction characters');
     expect(everyFile['../index.html']).toContain('id="root"');
     expect(everyFile['../vite.config.ts']).toContain('defineConfig');
+    // T-042 hand-over: the stylesheet is read with its real text (a token from its first lines), not Vitest's "".
+    expect(everyFile['./styles/app.css']).toContain('--action: #1e6b52;');
   });
 
   // A file the scan names but cannot read (Vitest blanks CSS, see above) would pass the check with nothing in it.

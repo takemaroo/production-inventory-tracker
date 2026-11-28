@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+// "?raw" gives the stylesheet's text. vite.config.ts lets Vitest read CSS this way (decision #261 b).
+import stylesheet from './app.css?raw';
+
+// The simulated test page (jsdom) applies no stylesheet and has no width, so what each layout shows and hides cannot be
+// seen in a component test. These tests read the rules that decide it instead; the screenshots in Edge show the result.
+
+/** Where each block that starts with `opening` (for example "@media (max-width: 1023px) {") begins and ends. */
+function blockRanges(opening: string): { readonly from: number; readonly to: number }[] {
+  const ranges: { from: number; to: number }[] = [];
+  let from = stylesheet.indexOf(opening);
+  while (from !== -1) {
+    // Count braces from the block's own "{" to the "}" that closes it.
+    let depth = 0;
+    let to = from + opening.length - 1;
+    for (; to < stylesheet.length; to += 1) {
+      if (stylesheet[to] === '{') {
+        depth += 1;
+      } else if (stylesheet[to] === '}') {
+        depth -= 1;
+        if (depth === 0) {
+          break;
+        }
+      }
+    }
+    ranges.push({ from, to: to + 1 });
+    from = stylesheet.indexOf(opening, to);
+  }
+  return ranges;
+}
+
+/** The text inside every block that starts with `opening`, joined. */
+function blocks(opening: string): string {
+  return blockRanges(opening)
+    .map(({ from, to }) => stylesheet.slice(from + opening.length, to - 1))
+    .join(' ');
+}
+
+/** The stylesheet without those blocks: the rules that hold whatever the width. */
+function outside(opening: string): string {
+  let text = '';
+  let at = 0;
+  for (const { from, to } of blockRanges(opening)) {
+    text += stylesheet.slice(at, from);
+    at = to;
+  }
+  return text + stylesheet.slice(at);
+}
+
+const tablet = blocks('@media (max-width: 1023px) {');
+
+describe('decision #196: below 1024 px the identity, Change password and Sign out move into the menu panel', () => {
+  // #196, design 12.2: the header hides them below 1024 px, and the panel's top section shows there.
+  it('hides them in the header and shows the panel top below 1024 px', () => {
+    expect(tablet).toContain('.header .who, .header .hdr-only { display: none; }');
+    expect(tablet).toContain('.sidebar__phone { display: grid;');
+    expect(tablet).toContain('.header .menu-btn { display: inline-flex;');
+  });
+
+  // Design 12.2: at 1024 px and wider there is no Menu button and no panel top; the header has them instead.
+  it('shows them in the header at 1024 px and wider', () => {
+    const everyWidth = outside('@media (max-width: 1023px) {');
+    expect(everyWidth).toContain('.header .menu-btn { display: none; }');
+    expect(everyWidth).toContain('.sidebar__phone { display: none; }');
+  });
+});
+
+describe('design 13: the menu panel', () => {
+  // T-042: the app opens the panel with the class is-open, not the mockup's :target link.
+  it('opens with the is-open class, over the whole screen, scrolling', () => {
+    expect(tablet).toContain('.sidebar.is-open { display: block;');
+    expect(tablet).toMatch(/\.sidebar \{ display: none; position: fixed; inset: 0;[^}]*overflow-y: auto;/);
+    expect(stylesheet).not.toContain('.sidebar:target');
+  });
+
+  // Design 13 and 17.4: 200 ms in with a 6 px drop, 120 ms out, nothing under reduced motion.
+  it('appears in 200 ms with a 6 px drop and stops moving under reduced motion', () => {
+    expect(tablet).toContain('transition-duration: var(--m-panel)');
+    expect(tablet).toContain('@starting-style { .sidebar.is-open { opacity: 0; transform: translateY(-6px); } }');
+    expect(blocks('@media (prefers-reduced-motion: reduce) {')).toContain('.sidebar { transition: none; }');
+  });
+});
+
+describe('design 17: the port of design/mockups/app.css', () => {
+  // Design 17.1: the colour tokens, typed out from the design's table (the mockup itself is outside this project, so
+  // the copy is compared with it byte by byte in the T-042 report instead).
+  it.each([
+    ['--ground', '#f6f5f1'],
+    ['--surface', '#ffffff'],
+    ['--surface-sunk', '#efede7'],
+    ['--ink', '#1c1f1d'],
+    ['--muted', '#5b605c'],
+    ['--line', '#dedad1'],
+    ['--line-strong', '#7a7f7a'],
+    ['--action', '#1e6b52'],
+    ['--action-hover', '#17553f'],
+    ['--action-press', '#11402f'],
+    ['--action-tint', '#e4f0ea'],
+    ['--danger', '#a8322a'],
+    ['--danger-hover', '#8c2721'],
+    ['--danger-tint', '#fbeae7'],
+    ['--waiting-ink', '#6b4a00'],
+    ['--waiting-tint', '#fbf1d9'],
+    ['--active-ink', '#1d4f86'],
+    ['--active-tint', '#e3eefa'],
+    ['--done-ink', '#1f5a3d'],
+    ['--done-tint', '#e2f1e8'],
+    ['--ended-ink', '#4a4d4a'],
+    ['--ended-tint', '#ecebe7'],
+  ])('%s is %s', (token, value) => {
+    expect(stylesheet).toContain(`${token}: ${value};`);
+  });
+
+  // Design 17.3: the page gutter is 32 px, 24 from 640 to 1023, 16 below 640; controls 44 px and the title 20 px on a phone.
+  it('changes the gutter, control height and title size at the breakpoints', () => {
+    expect(stylesheet).toContain('@media (max-width: 1023px) { :root { --gutter: 24px; } }');
+    expect(stylesheet).toContain('@media (max-width: 639px)  { :root { --gutter: 16px; --control-h: 44px; --t-title: 20px; --t-title-lh: 28px; } }');
+  });
+
+  // AC-37.8: nothing is loaded from anywhere, not even from this site.
+  it('loads no font, image or other stylesheet', () => {
+    expect(stylesheet).not.toMatch(/url\(|@import|@font-face/);
+  });
+});

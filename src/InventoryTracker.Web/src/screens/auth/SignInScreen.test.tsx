@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../app/App';
 import { noAnswerText } from '../../api/http';
@@ -314,7 +314,8 @@ describe('the return-path rule after signing in (design 12.3)', () => {
     await typeAndSend('maria.lopez@example.com', 'Sample-pass1');
 
     await waitFor(() => expect(currentAddress()).toBe(expected));
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+    // Signed in: the frame's header (T-042) offers Sign out.
+    expect(within(await screen.findByRole('banner')).getByRole('button', { name: 'Sign out' })).toBeTruthy();
   });
 
   // Decision #200: after the idle sign-out, Stock opens (the next person is often someone else).

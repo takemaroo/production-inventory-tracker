@@ -34,5 +34,10 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     restoreMocks: true,
+    // Vitest gives every CSS file as empty text unless this pattern covers it, even when read with "?raw" (decision
+    // #261 b). With it, the source guard (src/guards.test.ts) reads src/styles/app.css with its real text and checks it
+    // for direction characters, and src/styles/app.css.test.ts can read the rules. The pattern has no "$" on purpose:
+    // the file is asked for as "app.css?raw", and /\.css$/ would not match that.
+    css: { include: [/\.css/] },
   },
 });

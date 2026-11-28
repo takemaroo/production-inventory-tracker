@@ -4,6 +4,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { startSession } from './session/session';
+// The design system (design 17). Importing a stylesheet from code is a Vite feature: the build writes it as its own
+// file and links it from index.html with <link rel="stylesheet">, which the CSP's style-src 'self' allows (AC-37.5).
+// Nothing is put in a <style> element or a style="" attribute.
+import './styles/app.css';
 
 // Architecture 15, T-039 review hand-over 1: the session module is connected to the request function (src/api/http.ts)
 // before anything is drawn, so before any request can go out. From here on every request asks it for the token, and a
