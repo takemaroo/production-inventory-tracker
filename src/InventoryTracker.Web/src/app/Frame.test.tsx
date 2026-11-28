@@ -3,7 +3,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import indexPage from '../../index.html?raw';
 import { formatUtcOffset } from '../format/times';
-import { currentAddress, openAt, signInAs, stubApiForEachTest } from './testSupport';
+import { answer, currentAddress, openAt, signInAs, stubApiForEachTest } from './testSupport';
 
 // Component tests of the page frame (design 12.2, 13, 19; AC-34.2; decision #196; F-8, F-15; PRD section 18). The
 // simulated page applies no stylesheet, so these tests check structure, roles, focus and attributes; what each width
@@ -29,6 +29,9 @@ function menuButton(): HTMLElement {
 /** Signs in as a Manager and opens /stock with the frame drawn. */
 async function openStockAsManager() {
   await signInAs(stubs, ['Manager']);
+  // T-043: the Stock screen reads its first page when it opens. An empty page answers it, so the screen settles
+  // without a load failure (whose message area would take focus, design 12.4).
+  stubs.fetchStub.mockImplementation(async () => answer(200, { items: [], page: 1, pageSize: 50, totalCount: 0 }));
   const view = openAt('/stock');
   await screen.findByRole('heading', { level: 1, name: 'Stock' });
   return view;
@@ -357,11 +360,14 @@ describe('design 12.2 and 19: skip link, landmarks, footer, language', () => {
     expect(indexPage).toMatch(/<html lang="en">/);
   });
 
-  // No screen draws its data before T-043 onwards; the frame itself sends nothing but the sign-in.
+  // The frame itself sends nothing: after the sign-in, the only request is the Stock screen's own page (T-043).
   it('sends no request of its own', async () => {
     await openStockAsManager();
 
-    expect(stubs.fetchStub).toHaveBeenCalledOnce();
+    const afterSignIn = stubs.fetchStub.mock.calls.slice(1).map(([input]) => String(input));
+    // A Set, because StrictMode (as in src/main.tsx) runs each effect twice while testing, so Stock's one read may be
+    // sent twice; what matters is that nothing else was asked for.
+    expect(new Set(afterSignIn)).toEqual(new Set(['/api/v1/stock?page=1&pageSize=50']));
   });
 });
 

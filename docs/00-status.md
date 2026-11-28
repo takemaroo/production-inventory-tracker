@@ -41,7 +41,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-042 done; T-043 to T-066 to do) |
+| 4 | Build | in progress | code (T-035 to T-043 done; T-044 to T-066 to do) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: T-043 (list toolkit and the Stock screen, thin slice complete), then `code-reviewer`.
+v1.2 phase 4: T-044 (end-to-end and accessibility harness), then `code-reviewer`.
 
 ## Log
 
@@ -143,6 +143,7 @@ v1.2 phase 4: T-043 (list toolkit and the Stock screen, thin slice complete), th
 - 2026-11-28 T-040 (formatting and safe text) done: exact-digit number formatting, times in injected zones, SafeText/NameWithId/Quantity with <bdi> and direction-character markers (12 Bidi_Control code points), source guard widened with self-tests; T-039 review nits folded in. Approved by `code-reviewer` after one fix round (#260, #261); Vitest 261/261, .NET 2,828/2,828. Started T-041.
 - 2026-11-28 T-041 (session: sign in, sign out, end of a session) done: token in memory only and RFC 6750 characters only; every end drops the token, blanks the page, then replaces the location; safe return-path rule (no other origin, no sign-in, no dot segments); pageshow guard; 401 hook connected at start-up. Smoke-tested in headless Edge against a scratch published API (sign-in, refusal, sign-out, empty storage, no CSP violations). Delivery manager ruled a signed-in arrival at /sign-in goes to /stock (design 12.3). Approved by `code-reviewer` after one fix round (#262, #263); Vitest 360/360, .NET 2,828/2,828. Started T-042.
 - 2026-11-29 T-042 (design system, page frame, menu, route table) done: app.css ported from the mockup (panel made scrollable), all 33 routes with roles, menus, titles and parameter checks, frame with skip link, menu panel, footer, Not allowed and Not found, RecordLink, useScreenParams for checked address values. Owner shown Edge screenshots at 1280 and 360 px. Approved by `code-reviewer` after one fix round (#264-#266); Vitest 569/569, .NET 2,828/2,828. Started T-043.
+- 2026-11-29 T-043 (list toolkit and the Stock screen) done; thin slice complete: sign-in then Stock against the real API, in the dev server and the published build in headless Edge (AC-38.3 figures, Seller sees the order as text, no CSP violations, no sideways scroll at 1280/768/360). Shared DataTable, FilterBar, CountLine, Pager, PagedList, LoadState, useApiRead. Delivery manager authorised two app.css rules (phone label spoken once, bold lead cell) and src/app test edits (#270); focus goes to the main area after a successful Try again (#271). Owner shown screenshots. Approved by `code-reviewer` after one fix round (#267-#271); Vitest 649/649, .NET 2,828/2,828. Started T-044.
 
 ## Follow-ups to route
 
@@ -202,3 +203,5 @@ v1.2 phase 4: T-043 (list toolkit and the Stock screen, thin slice complete), th
 - ux-designer (v1.2, small): from T-042: tr.row:hover uses #faf9f6 rather than a token (--surface-sunk?); .close:hover uses an rgba ink tint; the mark uses linear-gradient fills (design 17.1 says no gradients); seven titles that need the record's name show address-based words until it loads (#264 a); after moving between screens focus stays on the clicked link, so screen-reader users are not told the screen changed (accessibility follow-up).
 - frontend-developer (next task touching src/app/, nits from the T-042 re-review): screenGate.test.tsx:64,75 waits 50 ms of real time needlessly; Menu.tsx:41 one over-long comment line.
 - frontend-developer (T-064/T-065, screens/users/UserScreen.tsx): the comment's "012" example does not fit a user id (a GUID).
+- owner of src/api/http.ts (later, optional): apiRequest takes no cancel signal, so an outdated read runs to the end and its answer is ignored (harmless for GET).
+- tech-lead (dev setup, small): the vite dev proxy is fixed to port 5133, the owner's real API port; developers checking `npm run dev` against a scratch API need a scratch config. Consider an environment variable for the proxy target.

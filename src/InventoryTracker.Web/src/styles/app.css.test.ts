@@ -81,6 +81,16 @@ describe('design 13: the menu panel', () => {
   });
 });
 
+describe('design 17.5 and 20.2: the lead cell of a table row', () => {
+  // T-043, design 17.5 ("the lead cell bold") and 20.2 (on a phone, the bold first line of the block): bold at every
+  // width, also when it is not a link (Stock's item name).
+  it('is bold at every width', () => {
+    const phone = blocks('@media (max-width: 639px) {');
+    expect(outside('@media (max-width: 639px) {')).toContain('td.lead { font-weight: 600; }');
+    expect(phone).not.toMatch(/td\.lead[^{]*\{[^}]*font-weight/);
+  });
+});
+
 describe('design 17: the port of design/mockups/app.css', () => {
   // Design 17.1: the colour tokens, typed out from the design's table (the mockup itself is outside this project, so
   // the copy is compared with it byte by byte in the T-042 report instead).

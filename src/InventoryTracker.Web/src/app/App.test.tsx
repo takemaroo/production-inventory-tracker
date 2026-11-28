@@ -176,7 +176,8 @@ describe('AC-34.4: sign-out', () => {
     // SEC-10: a request now carries no token.
     fetchStub.mockResolvedValueOnce(answer(200, {}));
     await apiRequest('GET', '/stock');
-    expect(new Headers(fetchStub.mock.calls[1]?.[1]?.headers).get('Authorization')).toBeNull();
+    // The last request is this one (the Stock screen sent its own read before the sign-out, T-043).
+    expect(new Headers(fetchStub.mock.calls.at(-1)?.[1]?.headers).get('Authorization')).toBeNull();
   });
 });
 

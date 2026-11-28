@@ -254,6 +254,9 @@ th { padding: var(--s-2) var(--s-3); background: var(--surface-sunk); border-bot
      font-size: var(--t-meta); line-height: var(--t-meta-lh); font-weight: 600; color: var(--muted); white-space: nowrap; }
 td { padding: var(--s-3); border-bottom: 1px solid var(--line); vertical-align: top; }
 tbody tr:last-child td { border-bottom: 0; }
+/* T-043, design 17.5 ("the lead cell bold") and 20.2 (on a phone, the lead cell is the bold first line): the mockup had
+   no rule for a lead cell that is not a link (Stock's item name); a row link was bold only through .row-link. */
+td.lead { font-weight: 600; }
 th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 tr.row { position: relative; }
 tr.row:hover { background: #faf9f6; }
@@ -351,7 +354,9 @@ td .error { margin-top: var(--s-1); white-space: normal; }
   .stack tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-2) var(--s-4); padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--line); }
   .stack tbody tr:last-child { border-bottom: 0; }
   .stack td { padding: 0; border: 0; text-align: left !important; white-space: normal; }
-  .stack td::before { content: attr(data-label); display: block; font-size: var(--t-meta); line-height: var(--t-meta-lh); font-weight: 600; color: var(--muted); }
+  /* T-043, architecture 18, decision #233: the label is drawn from data-label with an empty spoken alternative ("/ ""),
+     so a screen reader hears the column heading once (from the heading the cell is tied to), not twice. */
+  .stack td::before { content: attr(data-label) / ""; display: block; font-size: var(--t-meta); line-height: var(--t-meta-lh); font-weight: 600; color: var(--muted); }
   .stack td.lead, .stack td.wide { grid-column: 1 / -1; }
   .stack td.lead::before { content: none; }
   .stack .input--qty { width: 100%; }
