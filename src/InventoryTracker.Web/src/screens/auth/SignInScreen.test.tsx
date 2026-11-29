@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../app/App';
+import { brandMarkAddress } from '../../app/BrandMark';
 import { noAnswerText } from '../../api/http';
 import { startSession, type PageLoader } from '../../session/session';
 
@@ -104,6 +105,15 @@ describe('sign-in screen layout (design 16.1)', () => {
     expect(passwordField().getAttribute('autocomplete')).toBe('current-password');
     expect(signInButton().getAttribute('type')).toBe('submit');
     expect(screen.getByText('Production & Inventory Tracker')).toBeTruthy();
+    // Design 16.1, decisions #283 and #296: the logo's small symbol at 20 px, decorative (empty alt), right before the
+    // live name; the name is text, not part of a picture.
+    const brandLine = view.container.querySelector('.signin__brand');
+    const mark = brandLine?.querySelector('img');
+    expect(mark?.getAttribute('src')).toBe(brandMarkAddress);
+    expect(mark?.getAttribute('alt')).toBe('');
+    expect([mark?.getAttribute('width'), mark?.getAttribute('height')]).toEqual(['20', '20']);
+    expect(brandLine?.firstElementChild).toBe(mark);
+    expect(brandLine?.textContent).toBe('Production & Inventory Tracker');
     // F-8, design 12.2: the footer line with the computer's offset, on the sign-in screen too.
     expect(view.container.querySelector('.footer')?.textContent).toMatch(/^Times are local \(UTC[+-]\d{2}:\d{2}\)\.$/);
     // Design 16.1: no header or menu.

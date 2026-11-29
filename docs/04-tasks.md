@@ -53,7 +53,7 @@ There is no front end in v1, so every task is owned by `backend-developer` and r
 | T-042 | (v1.2) Design system, page frame, menu, route table | frontend-developer | T-040, T-041 | done |
 | T-043 | (v1.2) List toolkit and the Stock screen (thin slice complete) | frontend-developer | T-042 | done |
 | T-044 | (v1.2) End-to-end and accessibility harness | frontend-developer | T-036, T-037, T-043 | done |
-| T-045 | (v1.2) Form toolkit and Change password | frontend-developer | T-042 | todo |
+| T-045 | (v1.2) Form toolkit and Change password | frontend-developer | T-042 | in progress |
 | T-046 | (v1.2) Dialogs, idle warning and idle sign-out | frontend-developer | T-045 | todo |
 | T-047 | (v1.2) Picker and Record a receipt | frontend-developer | T-045 | todo |
 | T-048 | (v1.2) Units | frontend-developer | T-043, T-046, T-047 | todo |

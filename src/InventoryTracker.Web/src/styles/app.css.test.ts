@@ -102,6 +102,23 @@ describe('F-15: a wide table scrolls inside its own frame, never the page', () =
   });
 });
 
+describe('decisions #278 and #296: the mark is the logo image, not a drawing in CSS', () => {
+  // Design 17.1 and brand 4.4: "no gradients anywhere", the logo included. The old mark was three linear-gradient
+  // lines on a green tile; the logo task removed it, and this keeps any gradient from coming back.
+  it('uses no gradient anywhere', () => {
+    expect(stylesheet).not.toMatch(/gradient\(/);
+  });
+
+  // Design 12.2, brand 7.5: the mark is 20 by 20 px and never shrinks beside a long name. It has no background or
+  // corner of its own: the picture (src/app/BrandMark.tsx) is the whole mark.
+  it('sizes the mark at 20 px with nothing drawn behind it', () => {
+    expect(stylesheet).toContain('.mark { display: block; width: 20px; height: 20px; flex: none; }');
+    const markRules = stylesheet.match(/\.mark\b[^{]*\{[^}]*\}/g) ?? [];
+    expect(markRules).toHaveLength(1);
+    expect(markRules.join(' ')).not.toMatch(/background|border-radius/);
+  });
+});
+
 describe('design 17: the port of design/mockups/app.css', () => {
   // Design 17.1: the colour tokens, typed out from the design's table (the mockup itself is outside this project, so
   // the copy is compared with it byte by byte in the T-042 report instead).
@@ -138,7 +155,7 @@ describe('design 17: the port of design/mockups/app.css', () => {
     expect(stylesheet).toContain('@media (max-width: 639px)  { :root { --gutter: 16px; --control-h: 44px; --t-title: 20px; --t-title-lh: 28px; } }');
   });
 
-  // AC-37.8: nothing is loaded from anywhere, not even from this site.
+  // AC-37.8: the stylesheet loads nothing, not even from this site (the logo is an <img> in the page, not a CSS url()).
   it('loads no font, image or other stylesheet', () => {
     expect(stylesheet).not.toMatch(/url\(|@import|@font-face/);
   });

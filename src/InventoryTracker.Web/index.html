@@ -4,6 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Production &amp; Inventory Tracker</title>
+    <!-- The browser-tab icon (decisions #283, #296; docs/brand.md section 7.4), as in
+         design/brand/web/head-snippet.html. Both files are in public/, which Vite copies unchanged to the top of the
+         built site, so they are served from the product's own address (/favicon.ico, /favicon.svg; img-src 'self',
+         no CSP change). Edge and Chrome use the SVG; the ICO (16, 32 and 48 px) is for anything that asks for
+         /favicon.ico by itself. No apple-touch-icon: Edge and Chrome do not use it, and installing the front end as
+         an app is a PRD 16 non-goal (decision #297). -->
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body>
     <!-- React draws every screen inside this element (src/main.tsx). Nothing else goes in this file: no inline

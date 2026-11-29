@@ -3,6 +3,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import indexPage from '../../index.html?raw';
 import { formatUtcOffset } from '../format/times';
+import { brandMarkAddress } from './BrandMark';
 import { answer, currentAddress, openAt, signInAs, stubApiForEachTest } from './testSupport';
 
 // Component tests of the page frame (design 12.2, 13, 19; AC-34.2; decision #196; F-8, F-15; PRD section 18). The
@@ -71,6 +72,27 @@ describe('AC-34.2: the header names who is signed in', () => {
     await openStockAsManager();
 
     expect(within(banner()).getByRole('link', { name: 'Production & Inventory Tracker' }).getAttribute('href')).toBe('/stock');
+  });
+
+  // Decisions #283 and #296, design 12.2, brand 7.5: the mark is the logo's small-size symbol at 20 px, an image with
+  // an empty alt (decorative), so the link's name stays the live text alone and is not read twice.
+  it('shows the logo symbol as a decorative 20 px image beside the live name', async () => {
+    await openStockAsManager();
+
+    const link = within(banner()).getByRole('link', { name: 'Production & Inventory Tracker' });
+    const images = link.querySelectorAll('img');
+    expect(images).toHaveLength(1);
+    const mark = images[0]!;
+    expect(mark.getAttribute('src')).toBe(brandMarkAddress);
+    expect(mark.getAttribute('src')).toMatch(/symbol-small\.svg/);
+    expect(mark.getAttribute('alt')).toBe('');
+    expect([mark.getAttribute('width'), mark.getAttribute('height')]).toEqual(['20', '20']);
+    expect(mark.className).toBe('mark');
+    // The name is live text in the link, after the picture (design 12.2: "the mark and the name").
+    expect(link.querySelector('.brand__name')?.textContent).toBe('Production & Inventory Tracker');
+    expect(mark.nextElementSibling).toBe(link.querySelector('.brand__name'));
+    // Nothing is left of the old CSS-drawn mark.
+    expect(banner().querySelector('span.mark')).toBeNull();
   });
 
   // AC-34.4: Sign out in the header ends the session (sign-in screen, history entry replaced).
@@ -376,6 +398,14 @@ describe('design 12.2 and 19: skip link, landmarks, footer, language', () => {
   // PRD section 18, design 12.2: the page declares English.
   it('declares lang="en"', () => {
     expect(indexPage).toMatch(/<html lang="en">/);
+  });
+
+  // Decisions #283, #296 and #297: the browser-tab icon is named in the page's head, from the site's own top folder
+  // (no other address, img-src 'self'), as design/brand/web/head-snippet.html shows. That the files are really served
+  // with 200, and equal the brand kit, is proven in a real browser by e2e/logo.spec.ts.
+  it('names the favicon files, ICO and SVG, from the site itself', () => {
+    expect(indexPage).toContain('<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />');
+    expect(indexPage).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml" />');
   });
 
   // The frame itself sends nothing: after the sign-in, the only request is the Stock screen's own page (T-043).

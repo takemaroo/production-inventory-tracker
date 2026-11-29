@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: wire the logo into header, favicon, sign-in screen and README (frontend task, #283, #296), then T-045.
+v1.2 phase 4: T-045 (form toolkit and Change password), then `code-reviewer`.
 
 ## Log
 
@@ -148,6 +148,7 @@ v1.2 phase 4: wire the logo into header, favicon, sign-in screen and README (fro
 - 2026-11-29 CI had been red on every push since T-035 (the delivery manager had not checked runs after pushing; owner installed the GitHub CLI, Q124). Three causes fixed: a real focus race in the phone menu on Back (useLayoutEffect, #286) plus a racy SignInScreen focus check; RequestBodyLimitTests counted start-up logs depending on test order (#287); AC-55 timing on the runner's slow disk (WAL checkpoint), tech-lead ruling to run an untimed checkpoint before each timed ship when GITHUB_ACTIONS=true, same 1 s limit, unchanged on the owner's machine (#288). Approved by `code-reviewer`. Locally: Vitest 650/650, e2e 32/32, .NET 2,828/2,828.
 - 2026-11-29 CI green again: run 46232323128 for faf19f1 passed every step in 8 min 24 s (front-end tests 19 s, end-to-end 60 s, .NET 5 min 33 s). The T-044 end-to-end step measured 56-60 s on CI. Brand work (#278) started with `brand-designer`.
 - 2026-11-29 Brand work: `brand-designer` wrote docs/brand.md and two rounds of logo concepts. Concept A dropped after a WIPO knockout search found a live same-market mark (#293); round 2's F (Half-lap) chosen after the owner's own WIPO search found only a mark cancelled in 1996 (#294); refined and kit built in design/brand/; owner approved it as the official logo (#296). Registration deferred until sales (#295).
+- 2026-11-29 Logo wired in (#297): BrandMark (symbol-small.svg at 20 px) in the header and on sign-in, gradient .mark removed with a no-gradient guard, favicon.ico/svg served from public/ (byte copies guarded by a Vitest test), README lockup with a dark-theme source; favicon allowance #272 removed. Approved by `code-reviewer` after one follow-up round. Vitest 657/657, e2e 42/42, .NET 2,828/2,828. Started T-045.
 
 ## Follow-ups to route
 
@@ -214,3 +215,5 @@ v1.2 phase 4: wire the logo into header, favicon, sign-in screen and README (fro
 - tech-lead or backend-developer (from the T-044 review): with `scripts\test.ps1 -ArtifactsPath` outside the repository, 11 .NET tests fail because they find the repository root by walking up from the test assembly (SecretsConfigurationAcceptanceTests, SecurityHeadersTests, OpenApiTests, CalculationsPurityTests). Inside the repository (the documented TestResults\my-art) it works. Fix the root lookup or document the limit in test.ps1's help.
 - frontend-developer (next task touching src/app, comment wording from the CI-fix review): Frame.tsx:61-62 say "after React has put the change into the page (panel displayed, header no longer inert)"; Frame.test.tsx:214-215 say the MutationObserver callback is a microtask that runs after React's commit and layout effects and before any later task, which is why the test is deterministic.
 - ux-designer (small, from the brand work): design 12.2 and 16.1 name the logo file (symbol-small.svg at 20 px); design 17 notes the logo's green exception (#291); correct the 17.1 contrast figures (--muted 6.42/5.88/5.48:1, --done-ink 6.95:1).
+- tech-lead (from the logo review): architecture 12 should list src/InventoryTracker.Web/public/ (tab icons only, byte copies of design/brand/web/, guarded by a test); architecture 13's table still uses /favicon.ico as its example of a missing file.
+- technical-writer (v1.2 release): README heading and the "Version 1.1 is an API only" text are out of date now that there is a front end.

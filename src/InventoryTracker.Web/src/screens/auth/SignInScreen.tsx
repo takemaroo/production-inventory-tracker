@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 import { failureText, fieldErrors, type ApiFailure } from '../../api/http';
+import { BrandMark } from '../../app/BrandMark';
 import { documentTitle, productName } from '../../app/documentTitle';
 import { SafeText } from '../../components/SafeText';
 import { formatUtcOffset } from '../../format/times';
@@ -180,7 +181,8 @@ export function SignInScreen() {
       <title>{documentTitle('Sign in')}</title>
       <div className="signin__card">
         <p className="signin__brand">
-          <span className="mark" aria-hidden="true"></span>
+          {/* Design 16.1: the logo's symbol beside the live name; decorative, green here too (#291). */}
+          <BrandMark />
           {productName}
         </p>
         <h1 className="title title--gap">Sign in</h1>

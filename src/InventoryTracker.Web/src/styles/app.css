@@ -2,13 +2,14 @@
    Ported by T-042 from design/mockups/app.css (architecture 11 and 12, design 17). The rules are the mockup's own,
    unchanged, except where the mockup opened something with a link instead of script (the menu panel, see "Tablet and
    below") and the three points the design asks for that the mockup did not draw; each is marked "T-042" below and
-   recorded in docs/decisions.md. Screen tasks never edit this file (architecture 12); a change goes through the
-   delivery manager.
+   recorded in docs/decisions.md. The logo task (decision #296) replaced the mockup's gradient mark; see "Logo task".
+   Screen tasks never edit this file (architecture 12); a change goes through the delivery manager.
 
-   Every token here is listed in docs/02-design.md section 17. No fonts, images or scripts are loaded from anywhere
-   (AC-37.8); the system UI font is used. Nothing in the front end sets a style from script or in a style="" attribute
-   (the source guard, src/guards.test.ts), so the page runs under the CSP's style-src 'self' with no 'unsafe-inline'
-   (AC-37.5): every look comes from a class or attribute named here. */
+   Every token here is listed in docs/02-design.md section 17. No fonts, images or scripts are loaded from any other
+   address (AC-37.8); the system UI font is used, and the only images, the logo and the tab icon, are the product's
+   own files. Nothing in the front end sets a style from script or in a style="" attribute (the source guard,
+   src/guards.test.ts), so the page runs under the CSP's style-src 'self' with no 'unsafe-inline' (AC-37.5): every
+   look comes from a class or attribute named here. */
 
 /* CSS custom properties ("variables"). A name starting with "--" declared on :root (the <html> element) holds a value
    that any rule can read with var(--name). Every colour, size, space and duration of the design is one of these
@@ -97,9 +98,11 @@ main[tabindex="-1"]:focus, .msg[tabindex="-1"]:focus { outline: none; }  /* focu
 .brand { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 40px; min-width: 0; color: var(--ink); text-decoration: none; font-weight: 600; }
 .brand:hover { color: var(--ink); }
 .brand__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mark { width: 20px; height: 20px; border-radius: var(--r-sm); background: var(--action);
-        background-image: linear-gradient(#fff, #fff), linear-gradient(#fff, #fff), linear-gradient(#fff, #fff);
-        background-size: 12px 2px, 12px 2px, 8px 2px; background-position: 4px 5px, 4px 9px, 4px 13px; background-repeat: no-repeat; flex: none; }
+/* Logo task (decisions #278, #296): the mark is now the logo's symbol, an <img> of design/brand/symbol-small.svg
+   (src/app/BrandMark.tsx), no longer a green tile drawn with linear-gradient lines (design 17.1: no gradients). The
+   mockup's tile rules are gone; only the size stays. "flex: none" keeps it 20 px when a long name has to shorten, and
+   "display: block" removes the gap an inline image leaves under itself for letter descenders. */
+.mark { display: block; width: 20px; height: 20px; flex: none; }
 .header__end { margin-left: auto; display: flex; align-items: center; gap: var(--s-4); min-width: 0; }
 .who { font-size: var(--t-table); line-height: 20px; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }  /* a long email wraps, never cut */
 /* Two classes, so it beats .btn's display. The Menu button has no job while the menu column shows (1024 px and wider). */

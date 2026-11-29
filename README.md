@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="design/brand/lockup-horizontal-white.svg">
+  <img src="design/brand/lockup-horizontal.svg" alt="Production &amp; Inventory Tracker" height="32">
+</picture>
+
 # Production & Inventory Tracker API
 
 An HTTP API for a small food manufacturer that turns bulk raw materials into packaged products. It tracks stock in the Warehouse and in production storage, plans how much raw material each production order should use, nets leftover in production storage against the next order, and records and flags every difference between what was planned, used and produced. Version 1.1 adds sales: a customer list, sales orders, and shipments that take goods out of Warehouse stock, with totals shipped per item and per customer. It is for the production and inventory manager, for the warehouse and production line staff who record what they receive, send, produce, have left over and ship, and for the sales staff who keep the customer list and take customers' orders.

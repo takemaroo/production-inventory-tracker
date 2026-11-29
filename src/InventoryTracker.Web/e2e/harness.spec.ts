@@ -48,9 +48,11 @@ test.describe('harness self-tests', () => {
     expect(taken.map((finding) => finding.detail).join('\n')).toContain('planted uncaught error');
   });
 
-  // Decision #272 allows one console error, the browser's own 404 for /favicon.ico. This proves the allowance stays that
-  // narrow: the same 404 message for any other address on the same site is still a finding.
-  test('T-044 harness: a 404 for any address other than /favicon.ico is still a console error (decision #272)', async ({
+  // A file of this site that does not exist answers 404 (architecture 13), and the browser logs that as an error, which
+  // must fail the test. Decision #272 once let one such 404 pass, for /favicon.ico; the logo task served the icon and
+  // deleted that allowance (decision #297). So no missing same-site file is allowed any more, and this proves it with
+  // an image address that will never exist.
+  test('Decision #297 harness: a 404 for a missing file of this site is a console error, with no allowance left', async ({
     page,
     browserChecks,
   }) => {
@@ -62,7 +64,9 @@ test.describe('harness self-tests', () => {
     });
 
     const taken = await takeUntilSeen(browserChecks, ['console-error']);
-    expect(taken.map((finding) => finding.detail).join('\n')).toContain('/missing.png');
+    const details = taken.map((finding) => finding.detail).join('\n');
+    expect(details).toContain('/missing.png');
+    expect(details).toContain('404');
   });
 
   // The network check behind every test (fixtures.ts, check 3; AC-37.8). The other origin is answered by Playwright

@@ -55,7 +55,6 @@ export class BrowserChecks {
   readonly #findings: BrowserFinding[] = [];
   readonly #requests: string[] = [];
   readonly #consoleTexts: string[] = [];
-  readonly #knownIssues = new Set<string>();
 
   /** @param appOrigin The front end's own origin, from the run's base address. */
   constructor(appOrigin: string) {
@@ -110,12 +109,10 @@ export class BrowserChecks {
       if (message.type() !== 'error') {
         return;
       }
-      const detail = `${message.text()} (at ${message.location().url})`;
-      if (this.#isMissingFavicon(message.text(), message.location().url)) {
-        this.#knownIssues.add(detail);
-        return;
-      }
-      this.#findings.push({ kind: 'console-error', detail });
+      // No console error is allowed, not even the browser's own 404 for /favicon.ico. Decision #272 once allowed that
+      // one, while the front end had no icon; the logo task gave it one (decisions #296, #297) and removed the
+      // allowance, so a missing file of this site always fails the test (proven in e2e/harness.spec.ts).
+      this.#findings.push({ kind: 'console-error', detail: `${message.text()} (at ${message.location().url})` });
     });
     context.on('weberror', (webError) => {
       this.#findings.push({ kind: 'page-error', detail: String(webError.error()) });
@@ -129,25 +126,6 @@ export class BrowserChecks {
         this.#findings.push({ kind: 'other-origin-request', detail: `${request.method()} ${address}` });
       }
     });
-  }
-
-  /**
-   * Decision #272, the one known console error: the front end has no icon, so the browser asks for /favicon.ico by
-   * itself, the API answers 404 (architecture 13, "a missing file is 404"), and the browser logs that as an error. It
-   * is not caused by the front end's code and carries no data, but it is a real, reported gap (a favicon would end
-   * it), so it is allowed only in exactly this form, and each test lists it as a note ({@link knownIssues}). Once the
-   * front end has an icon the request succeeds, this never matches, and it can be deleted.
-   */
-  #isMissingFavicon(text: string, address: string): boolean {
-    return (
-      address === `${this.#appOrigin}/favicon.ico` &&
-      text === 'Failed to load resource: the server responded with a status of 404 (Not Found)'
-    );
-  }
-
-  /** Known, reported issues that were seen but do not fail the test (see #isMissingFavicon). */
-  get knownIssues(): readonly string[] {
-    return [...this.#knownIssues];
   }
 
   /**
@@ -184,15 +162,12 @@ export function originOf(address: string): string {
  */
 export const test = base.extend<{ browserChecks: BrowserChecks }>({
   browserChecks: [
-    async ({ context, baseURL }, use, testInfo) => {
+    async ({ context, baseURL }, use) => {
       const checks = new BrowserChecks(originOf(baseURL ?? ''));
       await checks.watch(context);
       // The test runs here.
       await use(checks);
       // After the test: AC-37.5 and AC-37.8 hold for every test, whatever else it checked.
-      for (const issue of checks.knownIssues) {
-        testInfo.annotations.push({ type: 'known issue (decision #272)', description: issue });
-      }
       checks.expectNothingFound();
     },
     { auto: true },

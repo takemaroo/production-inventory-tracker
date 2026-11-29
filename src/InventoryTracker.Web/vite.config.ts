@@ -7,6 +7,14 @@ export default defineConfig({
   // The React plugin compiles JSX and, in `npm run dev`, refreshes a changed component without reloading the page.
   plugins: [react()],
 
+  // Vite copies every file in this folder, unchanged and under its own name, to the top of the built site (and serves
+  // it there in `npm run dev`). 'public' is Vite's default, written out so the folder's job is visible. It holds only
+  // the browser-tab icons, favicon.ico and favicon.svg, which must keep fixed names at the site's top because browsers
+  // ask for /favicon.ico by themselves. They are copies of design/brand/web/ (decision #297); src/brandFiles.test.ts
+  // fails on every `npm test` if public/ holds anything else or a copy ever differs from the brand kit. Everything
+  // else (the logo in the header, say) is imported from code instead, so Vite gives it a hashed name under /assets/.
+  publicDir: 'public',
+
   build: {
     // A-1: the API serves the front end from its own web root (src/InventoryTracker.Api/wwwroot), so `dotnet publish`
     // copies the built files into the published folder by itself. The folder is generated and git-ignored: never put a

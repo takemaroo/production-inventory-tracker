@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { signOut, type SessionUser } from '../session/session';
 import { homePath } from '../session/signInAddress';
 import { canOpen } from './access';
+import { BrandMark } from './BrandMark';
 import { productName } from './documentTitle';
 import { Identity } from './Identity';
 import { notificationsLabel, notificationsPath } from './menuEntries';
@@ -34,8 +35,8 @@ export interface HeaderProps {
  * - Below 1024 px, the Menu button, which opens the menu panel. Its `aria-expanded` tells a screen reader whether the
  *   panel it controls (`aria-controls`, the menu's id) is open. At 1024 px and wider the stylesheet hides it, because
  *   the menu column is always there (design 12.2).
- * - The mark and "Production & Inventory Tracker", a link to Stock. Below 640 px the name is hidden from sight but
- *   stays the link's name (decision #220).
+ * - The logo's symbol ({@link BrandMark}, decorative) and "Production & Inventory Tracker" as live text, a link to
+ *   Stock. Below 640 px the name is hidden from sight but stays the link's name (decision #220).
  * - On the right: "Notifications (3)" for a user who can open Notifications (the Manager, AC-49.3); then, at 1024 px
  *   and wider only (the `who` and `hdr-only` classes), the identity, "Change password" and "Sign out" (AC-34.2).
  *   Below 1024 px those three are at the top of the menu panel instead (decision #196).
@@ -66,7 +67,8 @@ export function Header({ user, menuOpen, onOpenMenu, menuButtonRef, onSkip, iner
         Menu
       </button>
       <Link className="brand" to={homePath}>
-        <span className="mark" aria-hidden="true"></span>
+        {/* The logo's symbol, decorative: the name beside it is the link's name (src/app/BrandMark.tsx). */}
+        <BrandMark />
         <span className="brand__name">{productName}</span>
       </Link>
       <div className="header__end">
