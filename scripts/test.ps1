@@ -8,6 +8,10 @@
   SQLite file and test-only values for JWT_SIGNING_KEY, ADMIN_EMAIL and ADMIN_PASSWORD (TestApiFactory), in the
   "Testing" environment, so your own environment variables and user-secrets are never used.
   It takes about 3 to 5 minutes on the owner's machine; the performance tests run last, on their own.
+  This is the run that checks the PRD's 1-second targets on the owner's machine, with nothing left out. CI runs the
+  same tests, but there the 500-line shipment test (AC-55) leaves SQLite's checkpoint out of its timings, because it
+  sees GITHUB_ACTIONS=true, which only GitHub Actions sets (decision #288). A CI=true left in this window by some
+  other tool does not change that. Close busy programs first.
 
   (v1.2) The web front end's tests (Vitest, a few seconds) run first, right after build.ps1 has built both parts.
   They need Node.js 24.15 or later, like the build.

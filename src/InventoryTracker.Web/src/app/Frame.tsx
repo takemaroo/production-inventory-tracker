@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { useSession } from '../session/SessionContext';
 import { resolveAddress } from './access';
@@ -60,7 +60,15 @@ export function Frame() {
 
   // Design 13: focus to "Close menu" when the panel opens, back to "Menu" when it closes. This runs after React has
   // drawn the change, when the panel is already shown (or the header no longer inert), so the element can take focus.
-  useEffect(() => {
+  //
+  // **useLayoutEffect, not useEffect** (decision #286). Both run after React has changed the page, but at different
+  // times. A layout effect runs at once, in the same step as the change, before the browser shows anything. A plain
+  // effect may wait: after a click or a key React runs it straight away, but after a "transition" it runs in a later
+  // step, after the browser has shown the page. React Router draws every change of address as a transition, so on
+  // Back or Forward a plain effect let the browser show the panel closing while focus stayed on its "Close menu"
+  // button, with the rest of the page no longer inert, until that later step came (a CI test caught it). The layout
+  // effect moves focus in the same step as the closing, so there is no such moment.
+  useLayoutEffect(() => {
     if (menuOpen) {
       closeButton.current?.focus();
     } else if (wasOpen.current) {

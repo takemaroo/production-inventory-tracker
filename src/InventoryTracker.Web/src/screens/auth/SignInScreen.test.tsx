@@ -181,7 +181,8 @@ describe('AC-34.3: refusals and blank fields', () => {
     await waitFor(() => expect(errorArea(view)?.textContent).toBe('!Invalid email or password.'));
     expect(emailField().value).toBe('maria.lopez@example.com');
     expect(passwordField().value).toBe('');
-    expect(document.activeElement).toBe(errorArea(view));
+    // The refusal arrives from a resolved fetch, not a click, so React runs the focus effect in a later task (#286).
+    await waitFor(() => expect(document.activeElement).toBe(errorArea(view)));
     // Design 16.1: the arrival message is replaced.
     expect(screen.queryByRole('status')).toBeNull();
     // Signing in is not a change, so the "Nothing was changed." line is not shown.

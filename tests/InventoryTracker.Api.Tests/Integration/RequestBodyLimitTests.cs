@@ -50,7 +50,7 @@ public class RequestBodyLimitTests(RequestBodyLimitTests.KestrelApiFactory app) 
     [Fact]
     public async Task Header_claiming_31_MB_gives_413_not_500()
     {
-        var logStart = app.Logs.Entries.Count;
+        var logStart = StartAppAndCountLogEntries();
 
         var response = await SendRawAsync(Head("POST", SignInPath, "Content-Length: 31000000"), "{}"u8.ToArray());
 
@@ -70,7 +70,7 @@ public class RequestBodyLimitTests(RequestBodyLimitTests.KestrelApiFactory app) 
     [Fact]
     public async Task One_MB_is_accepted_and_one_byte_more_is_refused()
     {
-        var logStart = app.Logs.Entries.Count;
+        var logStart = StartAppAndCountLogEntries();
         using var client = new HttpClient { BaseAddress = app.ServerAddress };
         var atLimit = SignInBody(RequestLimits.MaxBodyBytes);
 
@@ -95,7 +95,7 @@ public class RequestBodyLimitTests(RequestBodyLimitTests.KestrelApiFactory app) 
     [Fact]
     public async Task Chunked_body_over_1_MB_gives_413()
     {
-        var logStart = app.Logs.Entries.Count;
+        var logStart = StartAppAndCountLogEntries();
         var chunked = Chunked(SignInBody(RequestLimits.MaxBodyBytes + 50_000));
 
         var response = await SendRawAsync(Head("POST", SignInPath, "Transfer-Encoding: chunked"), chunked);
@@ -111,7 +111,7 @@ public class RequestBodyLimitTests(RequestBodyLimitTests.KestrelApiFactory app) 
     [Fact]
     public async Task Malformed_chunked_body_gives_400_not_500()
     {
-        var logStart = app.Logs.Entries.Count;
+        var logStart = StartAppAndCountLogEntries();
 
         var response = await SendRawAsync(Head("POST", SignInPath, "Transfer-Encoding: chunked"), "ZZ\r\n"u8.ToArray());
 
@@ -134,7 +134,7 @@ public class RequestBodyLimitTests(RequestBodyLimitTests.KestrelApiFactory app) 
     {
         using var manager = await CreateClientAsync(Roles.Manager);
         var (number, _, _) = await TwoLineOrderAsync(manager);
-        var logStart = app.Logs.Entries.Count;
+        var logStart = StartAppAndCountLogEntries();
         var token = await SignInAsync(Roles.Warehouse);
         const int nullLines = 3_000_000;
         var length = "{\"lines\":[".Length + (nullLines * 5) - 1 + "]}".Length;
@@ -155,7 +155,7 @@ public class RequestBodyLimitTests(RequestBodyLimitTests.KestrelApiFactory app) 
     [Fact]
     public async Task Flood_of_oversized_headers_leaves_short_information_lines_only()
     {
-        var logStart = app.Logs.Entries.Count;
+        var logStart = StartAppAndCountLogEntries();
         var head = Head("POST", SignInPath, "Content-Length: 31000000");
 
         var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
@@ -187,14 +187,43 @@ public class RequestBodyLimitTests(RequestBodyLimitTests.KestrelApiFactory app) 
     // ---- Helpers ----------------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// The log entries added after the first <paramref name="logStart"/> (a count taken at the start of a test), so a
-    /// test looks only at what its own requests caused, not at what the class's earlier tests left in the shared log.
+    /// Starts the shared app if no earlier test of this class has, then returns how many entries its log holds. A test
+    /// takes this count first and later checks only the entries after it (<see cref="EntriesSince"/>), so it judges what
+    /// its own requests logged and nothing else (decision #287).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Decision #287: starting the app first matters because start-up logs a Warning of its own. This test app's web root
+    /// is an empty folder (<see cref="TestApiFactory.WebRootPath"/>), so architecture 13 has it log "The web front end is
+    /// not built" when it starts. That warning is correct and is tested in <c>FrontEndTests</c>; it is not something a
+    /// refused body caused.
+    /// </para>
+    /// <para>
+    /// The app is shared by the whole class (an xUnit class fixture) and starts on the first use of
+    /// <see cref="KestrelApiFactory.ServerAddress"/>. xUnit runs a class's tests in an order that changes with the folder
+    /// the tests are built in (on GitHub Actions, in a fresh clone and on the owner's machine, a different test came
+    /// first). Before this helper, the count was taken before the app had started, so whichever test came first saw the
+    /// start-up warning inside its own window and failed. It passed only where the one test that starts the app before
+    /// counting happened to run first.
+    /// </para>
+    /// </remarks>
+    private int StartAppAndCountLogEntries()
+    {
+        _ = app.ServerAddress; // starts Kestrel and the app on first use; later uses only read the cached address
+        return app.Logs.Entries.Count;
+    }
+
+    /// <summary>
+    /// The log entries added after the first <paramref name="logStart"/> (the count <see cref="StartAppAndCountLogEntries"/>
+    /// took at the start of a test), so a test looks only at what its own requests caused, not at start-up or at what the
+    /// class's earlier tests left in the shared log.
     /// </summary>
     private List<CapturingLoggerProvider.LogEntry> EntriesSince(int logStart) => app.Logs.Entries.Skip(logStart).ToList();
 
     /// <summary>
     /// SEC-02: since <paramref name="logStart"/>, nothing in the log at Warning or above, and no entry carrying the
-    /// exception (and so the stack trace) of a refused body.
+    /// exception (and so the stack trace) of a refused body. No warning is exempted: the window starts after start-up
+    /// (decision #287), so any Warning or Error in it came from the test's own requests and fails the test.
     /// </summary>
     private void AssertNoWarningsOrErrorsLoggedSince(int logStart)
     {

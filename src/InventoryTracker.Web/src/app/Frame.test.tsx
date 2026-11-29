@@ -199,6 +199,7 @@ describe('design 13 and decision #196: the menu panel below 1024 px', () => {
   });
 
   // Design 13 (review of T-042): any change of address closes it, Back included; coming Forward does not reopen it.
+  // Decision #286: focus is back on Menu at the very moment the panel closes, not a moment later.
   it('closes on Back, and Forward does not reopen it', async () => {
     const user = userEvent.setup();
     await openStockAsManager();
@@ -206,11 +207,28 @@ describe('design 13 and decision #196: the menu panel below 1024 px', () => {
     await screen.findByRole('heading', { level: 1, name: 'Units' });
     await user.click(menuButton());
     expect(menu().classList.contains('is-open')).toBe(true);
+    // Decision #286, the race this test once lost on CI. React Router draws a change of address as a React
+    // "transition", and after a transition React shows the page first and runs `useEffect` code in a later turn of
+    // the event loop. When the frame moved focus in `useEffect`, the closed panel was on the page with focus still on
+    // its hidden "Close menu", and on a slow computer this test looked in between. A MutationObserver is told of a
+    // change to the page in the same turn React made it, before any later turn can run, so it records where focus
+    // was at the exact moment Menu's aria-expanded became "false". This fails every time if the move is late.
+    const button = menuButton();
+    let focusWhenClosed: Element | null = null;
+    const watcher = new MutationObserver(() => {
+      if (focusWhenClosed === null && button.getAttribute('aria-expanded') === 'false') {
+        focusWhenClosed = document.activeElement;
+      }
+    });
+    watcher.observe(button, { attributes: true, attributeFilter: ['aria-expanded'] });
 
     act(() => window.history.back());
     await screen.findByRole('heading', { level: 1, name: 'Stock' });
+    watcher.disconnect();
     expect(menu().classList.contains('is-open')).toBe(false);
     expect(menuButton().getAttribute('aria-expanded')).toBe('false');
+    expect(focusWhenClosed).toBe(button);
+    // Checked at once, no waiting: the focus moves in the same turn as the closing, so it is already there.
     expect(document.activeElement).toBe(menuButton());
 
     act(() => window.history.forward());
