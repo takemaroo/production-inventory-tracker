@@ -41,7 +41,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-043 done; T-044 to T-066 to do) |
+| 4 | Build | in progress | code (T-035 to T-044 done; T-045 to T-066 to do; logo and brand work added, #278) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: T-044 (end-to-end and accessibility harness), then `code-reviewer`.
+v1.2 phase 4: brand work (#278-#284): `brand-designer` writes docs/brand.md and three logo concepts for the owner to choose; then T-045.
 
 ## Log
 
@@ -144,6 +144,7 @@ v1.2 phase 4: T-044 (end-to-end and accessibility harness), then `code-reviewer`
 - 2026-11-28 T-041 (session: sign in, sign out, end of a session) done: token in memory only and RFC 6750 characters only; every end drops the token, blanks the page, then replaces the location; safe return-path rule (no other origin, no sign-in, no dot segments); pageshow guard; 401 hook connected at start-up. Smoke-tested in headless Edge against a scratch published API (sign-in, refusal, sign-out, empty storage, no CSP violations). Delivery manager ruled a signed-in arrival at /sign-in goes to /stock (design 12.3). Approved by `code-reviewer` after one fix round (#262, #263); Vitest 360/360, .NET 2,828/2,828. Started T-042.
 - 2026-11-29 T-042 (design system, page frame, menu, route table) done: app.css ported from the mockup (panel made scrollable), all 33 routes with roles, menus, titles and parameter checks, frame with skip link, menu panel, footer, Not allowed and Not found, RecordLink, useScreenParams for checked address values. Owner shown Edge screenshots at 1280 and 360 px. Approved by `code-reviewer` after one fix round (#264-#266); Vitest 569/569, .NET 2,828/2,828. Started T-043.
 - 2026-11-29 T-043 (list toolkit and the Stock screen) done; thin slice complete: sign-in then Stock against the real API, in the dev server and the published build in headless Edge (AC-38.3 figures, Seller sees the order as text, no CSP violations, no sideways scroll at 1280/768/360). Shared DataTable, FilterBar, CountLine, Pager, PagedList, LoadState, useApiRead. Delivery manager authorised two app.css rules (phone label spoken once, bold lead cell) and src/app test edits (#270); focus goes to the main area after a successful Try again (#271). Owner shown screenshots. Approved by `code-reviewer` after one fix round (#267-#271); Vitest 649/649, .NET 2,828/2,828. Started T-044.
+- 2026-11-29 T-044 (end-to-end and accessibility harness) done: Playwright in installed Edge and Chrome (no browser download), axe at four sizes, CSP, console, other-origin and sideways-scroll listeners with self-tests, a test API with a clean environment, temporary database and folders and a generated key (never the owner's data); in test.ps1 and CI. It caught a real F-15 defect (hidden "none" text widened the Stock page at 768 and 640 px), fixed with one authorised app.css rule (#276). Packages @playwright/test 1.65.1, @axe-core/playwright 4.14.0, @types/node 24.19.2 (tech lead #277, Dependabot major ignore). Approved by `code-reviewer` after one fix round (must-fix: a self-test used the owner's data folder as its foreign folder; nothing was ever written there). Vitest 650/650, e2e 32/32, .NET 2,828/2,828. Owner approved logo and brand work (Q116-Q123, #278-#284); skills installed, brand-designer agent created.
 
 ## Follow-ups to route
 
@@ -205,3 +206,7 @@ v1.2 phase 4: T-044 (end-to-end and accessibility harness), then `code-reviewer`
 - frontend-developer (T-064/T-065, screens/users/UserScreen.tsx): the comment's "012" example does not fit a user id (a GUID).
 - owner of src/api/http.ts (later, optional): apiRequest takes no cancel signal, so an outdated read runs to the end and its answer is ignored (harmless for GET).
 - tech-lead (dev setup, small): the vite dev proxy is fixed to port 5133, the owner's real API port; developers checking `npm run dev` against a scratch API need a scratch config. Consider an environment variable for the proxy target.
+- product-manager (v1.2 scope, owner-approved #278-#283): add the official logo and brand file to the PRD v1.2 part, and "choose a real brand name" to the Later list (#282).
+- delivery manager: after T-044, run `brand-designer` (concepts, owner checkpoint, kit), then a frontend task to wire the logo into header, favicon, sign-in and README (#283); the favicon allowance #272 then goes.
+- tech-lead or backend-developer (from the T-044 review): with `scripts\test.ps1 -ArtifactsPath` outside the repository, 11 .NET tests fail because they find the repository root by walking up from the test assembly (SecretsConfigurationAcceptanceTests, SecurityHeadersTests, OpenApiTests, CalculationsPurityTests). Inside the repository (the documented TestResults\my-art) it works. Fix the root lookup or document the limit in test.ps1's help.
+- delivery manager: record the e2e step's time from the first CI run after T-044 (estimate +1 to 2 min); reopen T-044 if that run fails.

@@ -247,7 +247,11 @@ select.input { padding-right: var(--s-6); }
 /* Tables */
 .list-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-3); margin-bottom: var(--s-3);
              color: var(--muted); font-size: var(--t-table); }
-.table-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow-x: auto; }
+/* F-15 (T-044, decision #276): "position: relative" makes the scrolling frame the containing block of absolutely
+   positioned content inside it. The hidden "none" behind each "-" (NoValue, the `vh` class) is position: absolute;
+   without this it was placed against the page instead, escaped the frame's scrolling, and made the whole page scroll
+   sideways at 768 and 640 px wide. */
+.table-wrap { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: var(--t-table); line-height: var(--t-table-lh); }
 caption { text-align: left; }
 th { padding: var(--s-2) var(--s-3); background: var(--surface-sunk); border-bottom: 1px solid var(--line); text-align: left; vertical-align: bottom;

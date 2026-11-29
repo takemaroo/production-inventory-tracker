@@ -34,3 +34,11 @@ updates:
       front-end:
         patterns:
           - "*"
+    # (v1.2, T-044, decision #277) @types/node describes one Node.js line, and it must match the one the front end's
+    # tools run on: 24, set in src/InventoryTracker.Web/.nvmrc and package.json "engines". Types for Node 26 would let
+    # the type check accept code that fails on Node 24. So Dependabot never proposes a major update of it; minor and
+    # patch updates within 24.x still come in the monthly group. The major moves only together with .nvmrc and
+    # "engines", by hand.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]

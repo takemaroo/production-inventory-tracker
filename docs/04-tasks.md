@@ -52,7 +52,7 @@ There is no front end in v1, so every task is owned by `backend-developer` and r
 | T-041 | (v1.2) Session: sign in, sign out, end of a session | frontend-developer | T-039 | done |
 | T-042 | (v1.2) Design system, page frame, menu, route table | frontend-developer | T-040, T-041 | done |
 | T-043 | (v1.2) List toolkit and the Stock screen (thin slice complete) | frontend-developer | T-042 | done |
-| T-044 | (v1.2) End-to-end and accessibility harness | frontend-developer | T-036, T-037, T-043 | in progress |
+| T-044 | (v1.2) End-to-end and accessibility harness | frontend-developer | T-036, T-037, T-043 | done |
 | T-045 | (v1.2) Form toolkit and Change password | frontend-developer | T-042 | todo |
 | T-046 | (v1.2) Dialogs, idle warning and idle sign-out | frontend-developer | T-045 | todo |
 | T-047 | (v1.2) Picker and Record a receipt | frontend-developer | T-045 | todo |
@@ -943,7 +943,7 @@ Every task below also meets the "Done criteria for every task" above, the (v1.2)
 - **Owner:** frontend-developer
 - **Serves:** PRD section 18 (accessibility checker, browsers, sizes), US-34 (AC-34.4, AC-34.5), US-37 (AC-37.5 no violations, AC-37.8), F-15
 - **Depends on:** T-036, T-037, T-043
-- **Touches:** `src/InventoryTracker.Web/package.json` and `package-lock.json` (add `@playwright/test` and `@axe-core/playwright` at the newest releases at least 14 days old (decision #245), exact versions, each release date and `npm audit` reported), `playwright.config.ts`, `e2e/`, `scripts/test.ps1` (end-to-end step and `-SkipEndToEnd`), `.github/workflows/ci.yml` (end-to-end step), `src/InventoryTracker.Web/.gitignore` entries if needed
+- **Touches:** `src/InventoryTracker.Web/package.json` and `package-lock.json` (add `@playwright/test` and `@axe-core/playwright` at the newest releases at least 14 days old (decision #245), exact versions, each release date and `npm audit` reported; also `@types/node` 24.x, decision #277), `playwright.config.ts`, `e2e/`, `scripts/test.ps1` (end-to-end step and `-SkipEndToEnd`), `.github/workflows/ci.yml` (end-to-end step), `.github/dependabot.yml` (only the `ignore` rule for new majors of `@types/node`, decision #277), `src/InventoryTracker.Web/.gitignore` entries if needed
 - **What to build:** Playwright with `channel: 'msedge'` (and a `chrome` project), no browser download. `e2e/support/` starts the API from the Release build through Playwright's `webServer`, on a free local port and a temporary database, with throwaway `JWT_SIGNING_KEY`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` set only for that process. It never uses the owner's database, user-secrets or `.env`. It serves the front end built into `wwwroot`. Shared helpers: sign in as a role (users created through the API as the first Manager), the axe check of architecture 18 at the four sizes, a listener that fails a test on any CSP violation or console error, and a network listener that fails on any request to another origin. Add `npm run e2e`.
 - **Acceptance criteria:**
   - `e2e/thin-slice.spec.ts`: sign in, Stock shows; axe clean at every size; AC-34.4 (Back after sign-out shows the sign-in screen, also with the back-forward cache); AC-34.5 (after sign-in, local and session storage, IndexedDB, cookies and cache storage are empty; reload and a second tab show sign-in); AC-37.5 (the CSP header present, no violation); AC-37.8 (same-origin requests only).

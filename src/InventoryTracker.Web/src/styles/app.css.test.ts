@@ -91,6 +91,17 @@ describe('design 17.5 and 20.2: the lead cell of a table row', () => {
   });
 });
 
+describe('F-15: a wide table scrolls inside its own frame, never the page', () => {
+  // F-15, decision #276 (found by e2e/thin-slice.spec.ts): the frame is the containing block of the hidden "none" text
+  // (the `vh` class, position: absolute) inside its cells, so that text scrolls with the table instead of widening the
+  // page. At every width, so the rule is outside the media blocks.
+  it('makes the table frame positioned at every width, and keeps it scrolling', () => {
+    const everyWidth = outside('@media (max-width: 1023px) {');
+    expect(everyWidth).toMatch(/\.table-wrap \{ position: relative;[^}]*overflow-x: auto; \}/);
+    expect(stylesheet).toContain('.vh { position: absolute !important;');
+  });
+});
+
 describe('design 17: the port of design/mockups/app.css', () => {
   // Design 17.1: the colour tokens, typed out from the design's table (the mockup itself is outside this project, so
   // the copy is compared with it byte by byte in the T-042 report instead).
