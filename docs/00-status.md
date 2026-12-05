@@ -152,6 +152,7 @@ v1.2 phase 4: T-047 (picker and Record a receipt), then `code-reviewer`.
 - 2026-12-05 Ponytail reviewed (owner request): plugin and hooks not installed (#304); ponytail-review (preloaded by code-reviewer) and ponytail-audit installed (#305); developer agents gain the smallest-complete-change order and the shortcut: convention (#306). T-045 re-review resumed after the weekly usage limit.
 - 2026-12-05 T-045 (form toolkit and Change password) done: Field, MessageArea, Banner (flash), BusyButton, useSubmit (one request per click or Enter), formChecks (F-7); Change password per design 16.2 ending at sign-in; sign-in switched to the shared pieces; shared e2e helper expectRefusalLogged (#303). Approved by `code-reviewer` after one fix round (#298-#303). Vitest 698/698, e2e 48/48, .NET 2,828/2,828. Started T-046.
 - 2026-12-05 T-046 (dialogs, idle warning and idle sign-out) done: native <dialog> with showModal (F-5, busy hold, focus rules, refusal copied on close), wall-clock idle watcher (warning at 14 min, sign-out at 15, visibilitychange gaps), warning drawn by the frame above any dialog. The review caught a real bug: a tap or click on "Stay signed in" fell through to the page behind; fixed by swallowing the press after a pointer close (#310). Playwright fixed at 2 workers like CI (#311). Approved by `code-reviewer` after one fix round (#307-#311). Vitest 745/745, e2e 62/62, .NET 2,828/2,828. Started T-047.
+- 2026-12-05 CI red on 5aa3c3b: AC-55 p95 over 1 s from two runner-wide stalls (23 of 25 rounds normal). Tech-lead ruling #312: on GitHub Actions the test asserts p90 (18th of 20) instead of p95; the owner's machine keeps p95. Playwright step ruled out. Approved by `code-reviewer`.
 
 ## Follow-ups to route
 
@@ -226,3 +227,4 @@ v1.2 phase 4: T-047 (picker and Record a receipt), then `code-reviewer`.
 - ux-designer (small): design 19's "Tab and Shift+Tab stay on it" for the idle warning conflicts with AC-34.7a and design 12.3 (any key closes it); reword design 19 (#308 c).
 - qa-engineer (v1.2, T-048 onward): show once in Edge that Escape and the browser's own dialog close request are held while a dialog's request runs (jsdom cannot fire cancel).
 - frontend-developer (next task touching e2e/idle.spec.ts, nit): make the tap test pause about 100 ms between touch start and end (CDP Input.dispatchTouchEvent) so it catches the click-through bug on its own.
+- backend-developer or tech-lead (cosmetic): SalesPerformanceTests.cs lines 136 and 183 were appended to rather than re-wrapped (about 152 characters); re-wrap to about 120.

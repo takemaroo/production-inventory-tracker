@@ -95,8 +95,9 @@ jobs:
       # GitHub sets GITHUB_ACTIONS=true (and CI=true) on every step. In the .NET suite only the 500-line shipment timing
       # test (AC-55) reads GITHUB_ACTIONS: it then checkpoints SQLite's write-ahead log before each timed shipment,
       # because this runner's disk makes that checkpoint take 1 to 10 s, against about 30 ms on the owner's machine. It
-      # asserts the same 1-second target on the rest. The full figure, checkpoint included, is checked by
-      # scripts\test.ps1 on the owner's machine (decision #288). (CI=true is read by Playwright, for forbidOnly, and by
+      # asserts the same 1-second target on the rest, at the 90th percentile (two slow rounds of 20 allowed, for pauses of
+      # the whole runner) instead of the 95th. The full figure, checkpoint included and at the 95th percentile, is checked
+      # by scripts\test.ps1 on the owner's machine (decisions #288, #312). (CI=true is read by Playwright, for forbidOnly, and by
       # Vitest; Vitest also reads GITHUB_ACTIONS to add its GitHub annotations reporter.)
       - name: Test
         run: dotnet test --solution InventoryTracker.slnx --no-build --configuration Release

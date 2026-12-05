@@ -72,7 +72,8 @@ public class SalesPerformanceTests
     /// <c>GITHUB_ACTIONS</c> to <c>true</c> for every step of a workflow, and nothing else sets it. The more general
     /// <c>CI</c> is not used on purpose: agent sandboxes, dev containers and some tools set <c>CI=true</c> just to turn
     /// off prompts, and a stray one on the owner's machine must not quietly weaken his own AC-55 run. In the .NET suite
-    /// only the AC-55 test reads this, to keep SQLite's checkpoint out of its timings on CI (<see cref="CheckpointAsync"/>).
+    /// only the AC-55 test reads this, to keep SQLite's checkpoint out of its timings on CI (<see cref="CheckpointAsync"/>)
+    /// and to assert the 90th percentile there instead of the 95th (decision #312).
     /// </summary>
     private static bool RunsOnCi =>
         string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase);
@@ -132,7 +133,7 @@ public class SalesPerformanceTests
     /// order of 500 lines (the line cap, one line per seeded item) whose stock covers every line answers <c>200</c>
     /// within 1 second, and a receipt that another Warehouse user records while the shipment holds the write lock
     /// answers within 1 second too. <see cref="WarmUpRounds"/> uncounted rounds, then 20 timed ones; the 95th percentile
-    /// of the 20 is asserted, as in the test above. Each shipment still writes exactly one movement per line (AC-55.3).
+    /// of the 20 is asserted, as in the test above (on CI the 90th, decision #312). Each shipment still writes exactly one movement per line (AC-55.3).
     /// Every round, warm-ups included, is written to the test output in order.
     /// </summary>
     /// <remarks>
@@ -170,6 +171,18 @@ public class SalesPerformanceTests
     /// when the test fails; otherwise they are seen in a TRX report or with <c>-showLiveOutput</c> on a local run. A
     /// green CI run confirms the fix by passing.
     /// </para>
+    /// <para>
+    /// Two stalled rounds are allowed on CI (decision #312). Even with the checkpoint taken out, a CI run on 2026-12-05
+    /// failed with a median of 286 ms (shipment) and 320 ms (receipt), 23 of 25 rounds at 255 to 486 ms, and two rounds
+    /// where both requests stalled by the same 0.7 to 2.5 s: 1,014 and 1,168 ms, then 2,790 and 2,821 ms. The receipt
+    /// finishing just after the shipment means the shipment held the write lock through the pause, so the pause hit
+    /// inside its transaction. That is most likely the runner's disk, slow to flush the commit right after a 1.9 to
+    /// 3.0 s checkpoint (it could also be CPU taken by another machine on the same host), not this code. No API code
+    /// had changed since the green runs, and every round does the same work. So on CI the 18th fastest of the 20 timed
+    /// rounds (the 90th percentile) must be under 1 second, not the 19th. On the owner's machine the 95th percentile
+    /// stays. A regression slows every round, so the CI check still catches one. A failure with three or more slow rounds is
+    /// treated as real.
+    /// </para>
     /// </remarks>
     [Fact]
     public async Task AC_55_a_500_line_shipment_and_a_receipt_beside_it_answer_within_1_second_at_the_section_5_volume()
@@ -196,7 +209,7 @@ public class SalesPerformanceTests
         var receipt = new List<long>();
         if (RunsOnCi)
         {
-            output?.WriteLine("GitHub Actions (decision #288): the write-ahead log is checkpointed before each shipment, outside the timings.");
+            output?.WriteLine("GitHub Actions (decisions #288, #312): the write-ahead log is checkpointed before each shipment, outside the timings, and the 90th percentile is asserted.");
         }
 
         for (var round = 0; round < WarmUpRounds + Samples; round++)
@@ -234,10 +247,17 @@ public class SalesPerformanceTests
         foreach (var (request, sorted) in times)
         {
             output?.WriteLine(
-                $"{request}: median {sorted[Samples / 2]} ms, p95 {sorted[Samples - 2]} ms, max {sorted[^1]} ms.");
+                $"{request}: median {sorted[Samples / 2]} ms, p90 {sorted[Samples - 3]} ms, p95 {sorted[Samples - 2]} ms, max {sorted[^1]} ms.");
         }
 
-        Assert.All(times, pair => Assert.True(pair.Value[Samples - 2] < 1000, $"{pair.Key} p95 was {pair.Value[Samples - 2]} ms."));
+        // AC-55.1 and AC-55.2. On the owner's machine: the 95th percentile, the 19th fastest of the 20 timed rounds, so
+        // at most one round may take 1 second or more. On CI (decision #312): the 90th percentile, the 18th fastest, so
+        // at most two may. The runner sometimes pauses as a whole for 1 to 3 s, and a pause that lands while the
+        // shipment holds the write lock slows the shipment and the receipt waiting behind it by the same amount. A real
+        // regression (one save per line again: 4 to 8 s) slows every round, so it still fails here.
+        var (index, name) = RunsOnCi ? (Samples - 3, "p90") : (Samples - 2, "p95");
+        Assert.All(times, pair => Assert.True(pair.Value[index] < 1000,
+            $"{pair.Key} {name} was {pair.Value[index]} ms (sorted: {string.Join(", ", pair.Value)})."));
     }
 
     // ---- The timed requests -----------------------------------------------------------------------------------------
