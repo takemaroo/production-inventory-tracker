@@ -41,7 +41,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-047 done, logo wired in; T-048 to T-066 to do) |
+| 4 | Build | in progress | code (T-035 to T-048 done, logo wired in; T-049 to T-066 to do) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: T-048 (Units), then `code-reviewer`.
+v1.2 phase 4: T-049 (Items), then `code-reviewer`.
 
 ## Log
 
@@ -154,6 +154,7 @@ v1.2 phase 4: T-048 (Units), then `code-reviewer`.
 - 2026-12-05 T-046 (dialogs, idle warning and idle sign-out) done: native <dialog> with showModal (F-5, busy hold, focus rules, refusal copied on close), wall-clock idle watcher (warning at 14 min, sign-out at 15, visibilitychange gaps), warning drawn by the frame above any dialog. The review caught a real bug: a tap or click on "Stay signed in" fell through to the page behind; fixed by swallowing the press after a pointer close (#310). Playwright fixed at 2 workers like CI (#311). Approved by `code-reviewer` after one fix round (#307-#311). Vitest 745/745, e2e 62/62, .NET 2,828/2,828. Started T-047.
 - 2026-12-05 CI red on 5aa3c3b: AC-55 p95 over 1 s from two runner-wide stalls (23 of 25 rounds normal). Tech-lead ruling #312: on GitHub Actions the test asserts p90 (18th of 20) instead of p95; the owner's machine keeps p95. Playwright step ruled out. Approved by `code-reviewer`.
 - 2026-12-06 T-047 (picker and Record a receipt) done: shared combobox Picker (F-13 narrowing by name or id, fixed id suffix, only a chosen record sent, direction markers in a chosen name), read-only items/customers/units API files, Record a receipt per design 16.4, Field gains date/multiline/unit. Authorised app.css fix: the listbox scrolls, not its wrapper (axe scrollable-region-focusable, #314). Review caught a chosen bidi name shown reordered (AC-37.3), fixed. Picker in Edge with 501 records: open 33 ms, narrow 24 ms, widen 15 ms. Approved by `code-reviewer` after one fix round (#313, #314). Vitest 784/784, e2e 64/64, .NET 2,828/2,828. Started T-048.
+- 2026-12-06 T-048 (Units) done: list with Add unit for Managers, detail with rename (hidden-direction line from the stored name) and delete through the red Dialog; refusals word for word. Review caught a refusal outliving Refresh, fixed with a test. Approved by `code-reviewer` (#315). Vitest 809/809, e2e 66/66, .NET 2,828/2,828. Started T-049.
 
 ## Follow-ups to route
 
@@ -230,3 +231,5 @@ v1.2 phase 4: T-048 (Units), then `code-reviewer`.
 - frontend-developer (next task touching e2e/idle.spec.ts, nit): make the tap test pause about 100 ms between touch start and end (CDP Input.dispatchTouchEvent) so it catches the click-through bug on its own.
 - backend-developer or tech-lead (cosmetic): SalesPerformanceTests.cs lines 136 and 183 were appended to rather than re-wrapped (about 152 characters); re-wrap to about 120.
 - owner (information, given 2026-12-05): from a UTC+09:00 machine, receipts recorded between local midnight and 09:00 default to a date the API refuses as later than UTC today (PRD row 85, accepted); US/Mexico users are unaffected. Raise as a question only if the owner wants it changed.
+- ux-designer or qa-engineer (design question, low priority): inside an edit field the browser obeys a direction character ("Milk"+U+202E+"gnp" draws as "Milkpng"); design 12.8 relies on the warning line under the field. Consider whether a stronger cue is wanted.
+- frontend-developer (later, src/components/useApiRead): a reload requested while a read is still running is ignored (shortcut: in UnitsScreen.tsx); fix in useApiRead when that file is next touched.
