@@ -76,3 +76,39 @@ SOFTWARE.
 ## Logo design skill (not in this repository)
 
 The `logo-design` skill ([kaankiziltug/logo-design-skill](https://github.com/kaankiziltug/logo-design-skill), commit `e9eaddc07895575253d6663320354a708f53e955`, 2026-11-13, MIT) is installed in the owner's user folder, `%USERPROFILE%\.claude\skills\logo-design\`, not here (owner, Q117). It bundles 1,432 logos of other companies as reference material; those are their owners' trademarks, the MIT licence does not cover them, and they must never be copied into this repository or imitated (upstream `TRADEMARKS.md`, kept beside the skill as `TRADEMARKS.upstream.md`).
+
+## Review and audit skills from Ponytail (installed 2026-12-05)
+
+| Skill | Copy in this repository | Source |
+|-------|-------------------------|--------|
+| `ponytail-review` | `.claude/skills/ponytail-review/` | `skills/ponytail-review/` in the GitHub repository [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) |
+| `ponytail-audit` | `.claude/skills/ponytail-audit/` | `skills/ponytail-audit/` in the same repository |
+
+- **Version:** commit `ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10` (2026-11-22, release 5.3.3). The folders are unchanged copies.
+- **Not installed:** the Ponytail plugin, its hooks (session, subagent and prompt injection), its task-board ledger and webhook, and its coding-mode skill (owner, Q135, decision #304).
+- **Also borrowed:** the "smallest complete change" order and the `shortcut: <limit>, <when to upgrade>` comment convention, paraphrased into the developer agents' instructions (owner, Q137, decision #306).
+- **Licence:** MIT. The text below is the upstream `LICENSE` file at that commit.
+
+```text
+MIT License
+
+Copyright (c) 2026 DietrichGebert
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

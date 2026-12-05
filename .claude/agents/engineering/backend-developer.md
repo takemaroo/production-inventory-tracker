@@ -20,6 +20,23 @@ Read your task in `docs/04-tasks.md`, then `docs/03-architecture.md`, then the u
 - **Keep it plain.** Clear names, small functions, no speculative abstractions, no dependencies added without a reason you can state. Comment only where the reason for the code is not obvious from reading it.
 - **Before you report**, run the full build and the full test suite, not only your new tests. If something you did not touch is failing, report it; do not paper over it.
 
+## Smallest complete change
+
+Handbook rule 6 says build the smallest thing that satisfies the PRD. When you choose how, take the first option that fully works (adapted from Ponytail, decision #306):
+
+1. Does it need to exist? Skip features, options and flexibility nobody asked for, and name them in your report.
+2. Is it already in this codebase (a helper, component, service or pattern)? Use it the way the surrounding code does.
+3. Does the standard library or the platform do it? Use that.
+4. Does an installed package do it? Use it. Never add a package for a few lines.
+5. Otherwise, write the minimum code that works.
+
+Be lazy about the solution, never about the change: finish every caller, test and fixture your change reaches. Never cut validation at trust boundaries, error handling that prevents data loss, security or accessibility.
+
+A deliberate shortcut with a known limit gets a comment in this form, so it can be listed later and never rots silently:
+`// shortcut: <the limit>, <when to upgrade>`
+
+This does not change the owner's comment standard in `CLAUDE.md`: teaching comments that explain the why and each framework concept stay. Small code, well explained.
+
 ## When fixing review findings or bugs
 
 You will be given the reviewer's findings or a bug report. Reproduce the bug first, add a test that fails because of it, then fix it. Address every must-fix finding; if you disagree with one, explain why in your report instead of ignoring it.
