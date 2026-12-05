@@ -17,8 +17,19 @@ export interface FieldProps {
   readonly value: string;
   /** Called with the new text at each change. */
   readonly onChange: (value: string) => void;
-  /** `text` unless given. */
-  readonly type?: 'text' | 'email' | 'password';
+  /** `text` unless given. `date` draws the browser's date field, whose value is "2026-11-28" (design 16.4). */
+  readonly type?: 'text' | 'email' | 'password' | 'date';
+  /**
+   * True for a text area of several lines (design 17.5: 88 px tall to start, the user can make it taller), for notes.
+   * `type`, `autoComplete`, `inputMode` and `ref` are for a one-line input and are not used then.
+   */
+  readonly multiline?: boolean;
+  /**
+   * For a quantity field (design 16.4, 17.5): the unit's name beside the field, in the muted style, read after the
+   * label. An empty text keeps the place blank (no record chosen yet). Leave it out for a field with no unit.
+   * The unit comes from the API, so it is drawn with `SafeText`.
+   */
+  readonly unit?: string;
   /** The browser's autofill hint, for example `current-password` or `new-password` (design 16.1, 16.2). */
   readonly autoComplete?: string;
   /** `decimal` for quantity and amount fields, so a phone shows a number pad (design 12.7). */
@@ -46,8 +57,9 @@ export interface FieldProps {
  *
  * - `aria-invalid="true"` tells assistive technology the value was not accepted; the stylesheet draws the 2 px red
  *   border on the same attribute (design 17.5), so what is seen and what is heard never disagree.
- * - `aria-describedby` names the ids of the elements that describe the field, the error first and then the hint, so a
- *   screen reader reads the label, then "Error: ...", then the hint, when focus enters the field.
+ * - `aria-describedby` names the ids of the elements that describe the field, the error first, then the unit of a
+ *   quantity field, then the hint, so a screen reader reads the label, then "Error: ...", then "kg" and the hint, when
+ *   focus enters the field.
  * - The message starts with "Error:" (design 17.5, 19: errors are not shown by colour alone). The stylesheet writes
  *   it before every `.error` paragraph (`.error::before { content: "Error: "; }`), and browsers include generated
  *   text like this in what a screen reader reads, so the API's message itself is shown as it came.
@@ -61,6 +73,8 @@ export function Field({
   value,
   onChange,
   type = 'text',
+  multiline = false,
+  unit,
   autoComplete,
   inputMode,
   spellCheck,
@@ -71,27 +85,56 @@ export function Field({
   const hasErrors = errors !== undefined && errors.length > 0;
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
-  const describedBy = [hasErrors ? errorId : null, hint !== undefined ? hintId : null].filter((part) => part !== null);
+  const unitId = `${id}-unit`;
+  const hasUnit = unit !== undefined && unit !== '';
+  const describedBy = [hasErrors ? errorId : null, hasUnit ? unitId : null, hint !== undefined ? hintId : null].filter(
+    (part) => part !== null,
+  );
+  // The attributes a one-line input and a text area share.
+  const shared = {
+    id,
+    name: id,
+    value,
+    'aria-invalid': hasErrors ? true : undefined,
+    'aria-describedby': describedBy.length > 0 ? describedBy.join(' ') : undefined,
+  } as const;
+  const control = multiline ? (
+    <textarea
+      className="input"
+      {...shared}
+      spellCheck={spellCheck}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  ) : (
+    <input
+      // Design 17.5: a quantity is the number-as-text field, right-aligned and 140 px wide (full width on a phone).
+      className={unit !== undefined ? 'input input--qty' : 'input'}
+      {...shared}
+      type={type}
+      autoComplete={autoComplete}
+      inputMode={inputMode}
+      spellCheck={spellCheck}
+      onChange={(event) => onChange(event.target.value)}
+      ref={ref}
+    />
+  );
 
   return (
     <div className="field">
       <label className="label" htmlFor={id}>
         {label}
       </label>
-      <input
-        className="input"
-        id={id}
-        name={id}
-        type={type}
-        autoComplete={autoComplete}
-        inputMode={inputMode}
-        spellCheck={spellCheck}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        ref={ref}
-        aria-invalid={hasErrors ? true : undefined}
-        aria-describedby={describedBy.length > 0 ? describedBy.join(' ') : undefined}
-      />
+      {unit !== undefined ? (
+        // Design 16.4, 17.5: the unit sits beside the field, and is read after it through aria-describedby.
+        <div className="with-unit">
+          {control}
+          <span className="unit" id={unitId}>
+            {hasUnit ? <SafeText text={unit} /> : null}
+          </span>
+        </div>
+      ) : (
+        control
+      )}
       {hasErrors ? <FieldError id={errorId} messages={errors} /> : null}
       {hint !== undefined ? (
         <p className="hint" id={hintId}>

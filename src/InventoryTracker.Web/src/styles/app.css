@@ -235,9 +235,15 @@ select.input { padding-right: var(--s-6); }
                        color: var(--ink); font: 400 var(--t-body)/var(--t-body-lh) var(--font); text-overflow: ellipsis; }
 .picker__field input:focus-visible { outline: none; }  /* the field box draws the ring */
 .picker__id { flex: none; white-space: nowrap; color: var(--muted); font-size: var(--t-table); font-variant-numeric: tabular-nums; }
-.picker__list { position: absolute; left: 0; right: 0; top: calc(100% + var(--s-1)); z-index: 5; max-height: 280px; overflow-y: auto;
+.picker__list { position: absolute; left: 0; right: 0; top: calc(100% + var(--s-1)); z-index: 5;
                 background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: 0 4px 16px rgba(28, 31, 29, .12); padding: var(--s-1) 0; }
-.picker__count { padding: var(--s-1) var(--s-3); font-size: var(--t-meta); color: var(--muted); }
+.picker__count { padding: var(--s-1) var(--s-3); font-size: var(--t-meta); line-height: var(--t-meta-lh); color: var(--muted); }
+/* PRD section 18, axe rule scrollable-region-focusable (T-047, decision #314): the listbox itself scrolls, not the
+   wrapper around it. axe accepts a scrolling listbox that a combobox controls, because the combobox moves through its
+   options by keyboard (aria-activedescendant); a plain wrapper that scrolls, with nothing in it that takes focus, is a
+   serious finding. The whole list stays within design 17.5's 280 px: 280 less the wrapper's two 1 px borders, its
+   top and bottom padding, and the count line (its line height and padding). */
+.picker__list [role="listbox"] { max-height: calc(280px - 2px - 2 * var(--s-1) - (var(--t-meta-lh) + 2 * var(--s-1))); overflow-y: auto; }
 .option { display: flex; justify-content: space-between; gap: var(--s-3); align-items: center; min-height: 40px; padding: var(--s-2) var(--s-3); font-size: var(--t-table); cursor: pointer; }
 .option .t { min-width: 0; }                 /* a long name wraps inside the option */
 .option .num { flex: none; }                 /* the id never shrinks */

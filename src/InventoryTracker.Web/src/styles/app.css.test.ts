@@ -102,6 +102,38 @@ describe('F-15: a wide table scrolls inside its own frame, never the page', () =
   });
 });
 
+describe('PRD section 18 (axe scrollable-region-focusable): the picker list scrolls in its listbox', () => {
+  // PRD section 18, decision #314 (found by the T-047 browser check and e2e/receipts.spec.ts): axe reports a scrolling
+  // element with nothing in it that takes focus as "scrollable-region-focusable" (serious), unless it is a listbox a
+  // combobox controls. So the wrapper (.picker__list) must not scroll or cap its height, and the listbox does both, at
+  // every width.
+  it('lets the listbox scroll, and not the wrapper around it', () => {
+    const wrapper = /\.picker__list \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+    expect(wrapper).toContain('position: absolute;');
+    expect(wrapper).not.toMatch(/overflow|max-height/);
+    expect(stylesheet).toMatch(/\.picker__list \[role="listbox"\] \{ max-height: [^;]+; overflow-y: auto; \}/);
+    expect(stylesheet.match(/\.picker__list[^{]*\{[^}]*overflow-y: auto/g)).toHaveLength(1);
+  });
+
+  // Design 17.5: "A list 280 px tall at most". The listbox's cap is 280 px less what the wrapper adds around it: two
+  // 1 px borders, its 4 px top and bottom padding (--s-1), and the count line (18 px line height, --t-meta-lh, and its
+  // 4 px padding above and below). The rules and the tokens they use are pinned, so a change to any of them shows.
+  it('keeps the whole open list within 280 px', () => {
+    expect(stylesheet).toContain(
+      '.picker__list [role="listbox"] { ' +
+        'max-height: calc(280px - 2px - 2 * var(--s-1) - (var(--t-meta-lh) + 2 * var(--s-1)));',
+    );
+    expect(stylesheet).toMatch(/\.picker__list \{[^}]*border: 1px solid[^}]*padding: var\(--s-1\) 0; \}/);
+    expect(stylesheet).toContain(
+      '.picker__count { padding: var(--s-1) var(--s-3); font-size: var(--t-meta); line-height: var(--t-meta-lh);',
+    );
+    expect(stylesheet).toContain('--t-meta-lh: 18px;');
+    expect(stylesheet).toContain('--s-1: 4px;');
+    // With those values the sum is 280 - 2 - 2 x 4 - (18 + 2 x 4) = 244 px of options, about six 40 px options before
+    // the list scrolls. The assertions above are the guards; this line is the arithmetic, for the reader.
+  });
+});
+
 describe('decisions #278 and #296: the mark is the logo image, not a drawing in CSS', () => {
   // Design 17.1 and brand 4.4: "no gradients anywhere", the logo included. The old mark was three linear-gradient
   // lines on a green tile; the logo task removed it, and this keeps any gradient from coming back.
