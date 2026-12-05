@@ -4,6 +4,7 @@ import { useSession } from '../session/SessionContext';
 import { resolveAddress } from './access';
 import { Footer } from './Footer';
 import { Header } from './Header';
+import { IdleWarning } from './IdleWarning';
 import { Menu } from './Menu';
 import { NotificationCountProvider } from './notificationCount';
 
@@ -32,6 +33,8 @@ const desktopQuery = '(min-width: 1024px)';
  *   back to "Menu".
  * - If the window grows to the desktop width while it is open, it closes: the column needs no closing, and the rest of
  *   the page must not stay inert.
+ *
+ * **The idle warning** (AC-34.7a) is drawn here too, so it watches every signed-in screen (src/app/IdleWarning.tsx).
  */
 export function Frame() {
   const user = useSession();
@@ -58,8 +61,8 @@ export function Frame() {
   const openMenu = useCallback(() => setOpenOnEntry(location.key), [location.key]);
   const closeMenu = useCallback(() => setOpenOnEntry(null), []);
 
-  // Design 13: focus to "Close menu" when the panel opens, back to "Menu" when it closes. This runs after React has
-  // drawn the change, when the panel is already shown (or the header no longer inert), so the element can take focus.
+  // Design 13: focus to "Close menu" when the panel opens, back to "Menu" when it closes. This runs after React has put
+  // the change into the page (panel displayed, header no longer inert), so the element can take focus.
   //
   // **useLayoutEffect, not useEffect** (decision #286). Both run after React has changed the page, but at different
   // times. A layout effect runs at once, in the same step as the change, before the browser shows anything. A plain
@@ -122,6 +125,10 @@ export function Frame() {
           <Footer />
         </div>
       </div>
+      {/* AC-34.7, AC-34.7a: the idle watcher and its warning, on every signed-in screen and only there. It sits outside
+          the header, menu and main area on purpose: those are inert while the menu panel is open, and a dialog inside
+          an inert element is inert too, even in the top layer. */}
+      <IdleWarning />
     </NotificationCountProvider>
   );
 }

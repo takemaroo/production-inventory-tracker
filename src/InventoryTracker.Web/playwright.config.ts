@@ -40,6 +40,12 @@ export default defineConfig({
   forbidOnly: onCi,
   // No automatic retries: a test that fails once is reported, never hidden behind a second, lucky attempt.
   retries: 0,
+  // Two tests at a time, everywhere (T-046 review, decision #311). Playwright's default is half the processor cores: 8
+  // on the owner's 16-core machine. At 8, scripts\test.ps1 failed 4 of 58 tests, each an accessibility check at four
+  // window sizes that ran past the 60-second limit, or a screen still loading, because 8 browsers and the one API
+  // starved each other. At 4 all passed (slowest accessibility test 32 s); at 2 all passed in 1.7 minutes (slowest
+  // 16 s). So the cause was contention, not a limit that is too short. GitHub's runners already get 2 by the default.
+  workers: 2,
   // A whole test, a sign-in plus four window sizes of the accessibility check, takes a few seconds; this limit only
   // stops one that hangs.
   timeout: 60_000,

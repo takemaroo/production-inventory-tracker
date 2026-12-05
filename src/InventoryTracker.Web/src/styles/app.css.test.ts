@@ -119,6 +119,55 @@ describe('decisions #278 and #296: the mark is the logo image, not a drawing in 
   });
 });
 
+describe('design 12.5, 17.5, 20.5: the native <dialog> (T-046)', () => {
+  const phone = blocks('@media (max-width: 639px) {');
+  const everyWidth = outside('@media (max-width: 639px) {');
+
+  // T-046: a <dialog> brings the browser's own border, padding, colour and maximum width; the reset leaves only the
+  // design's look, keeping 16 px free around the box (the mockup's backdrop padding). The ".dialog" display: flex
+  // would beat the browser's rule that hides a closed dialog, so that rule is repeated.
+  it('resets the browser look of a <dialog> and keeps a closed one hidden', () => {
+    expect(everyWidth).toContain('dialog.dialog { padding: 0; border: 0; color: var(--ink); max-width: calc(100% - 2 * var(--s-4)); }');
+    expect(everyWidth).toContain('dialog.dialog:not([open]) { display: none; }');
+  });
+
+  // Design 17.5: "A dark ground (45% ink) covers the page", now the dialog's own ::backdrop; the mockup's .backdrop
+  // element and its :target opening are gone.
+  it('covers the page with the 45% ink ground through ::backdrop', () => {
+    expect(everyWidth).toContain('dialog.dialog::backdrop { background: rgba(28, 31, 29, .45); }');
+    // Comments may still name them, so only the rules are searched.
+    const rules = stylesheet.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(rules).not.toMatch(/\.backdrop|:target/);
+  });
+
+  // Design 17.4: the dialog fades in with a 6 px drop in 200 ms, and does not move under reduced motion (design 19 says
+  // so for the idle warning in particular).
+  it('fades in with a 6 px drop, and not under reduced motion', () => {
+    expect(everyWidth).toContain('dialog.dialog[open] { animation: dialog-in var(--m-panel) var(--ease); }');
+    expect(stylesheet).toContain('@keyframes dialog-in { from { opacity: 0; transform: translateY(-6px); } }');
+    expect(blocks('@media (prefers-reduced-motion: reduce) {')).toContain('dialog.dialog[open] { animation: none; }');
+  });
+
+  // Design 20.5: full screen on a phone; the idle warning stays a centred box 16 px from the screen edges (#218).
+  it('fills a phone screen, except the compact warning', () => {
+    expect(phone).toContain('.dialog { width: 100%; max-height: none; height: 100%; border-radius: 0; }');
+    expect(phone).toContain('dialog.dialog { max-width: none; }');
+    // Design 20.5: "the buttons stacked full width at the bottom" (the body takes the spare height; seen in Edge).
+    expect(phone).toContain('.dialog__body { flex-grow: 1; }');
+    expect(phone).toContain('.dialog--compact { height: auto; border-radius: var(--r-lg); }');
+    // fit-content, not auto: an open modal dialog is pinned to every window edge, so auto would stretch it (found in
+    // Edge by e2e/idle.spec.ts).
+    expect(phone).toContain('dialog.dialog--compact { height: fit-content; max-width: calc(100% - 2 * var(--s-4)); }');
+    // The compact rule comes after the full-screen one, so it wins (same specificity, later rule).
+    expect(phone.indexOf('dialog.dialog--compact {')).toBeGreaterThan(phone.indexOf('dialog.dialog { max-width: none; }'));
+  });
+
+  // Design 19: the warning keeps a visible border in Windows high-contrast mode, where the shadow is removed.
+  it('draws a real border in forced colours', () => {
+    expect(blocks('@media (forced-colors: active) {')).toContain('dialog.dialog { border: 1px solid CanvasText; }');
+  });
+});
+
 describe('design 17: the port of design/mockups/app.css', () => {
   // Design 17.1: the colour tokens, typed out from the design's table (the mockup itself is outside this project, so
   // the copy is compared with it byte by byte in the T-042 report instead).

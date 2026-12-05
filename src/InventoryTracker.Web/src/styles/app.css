@@ -3,6 +3,7 @@
    unchanged, except where the mockup opened something with a link instead of script (the menu panel, see "Tablet and
    below") and the three points the design asks for that the mockup did not draw; each is marked "T-042" below and
    recorded in docs/decisions.md. The logo task (decision #296) replaced the mockup's gradient mark; see "Logo task".
+   T-046 replaced the mockup's ":target" dialog opening with the native <dialog>; each change is marked "T-046".
    Screen tasks never edit this file (architecture 12); a change goes through the delivery manager.
 
    Every token here is listed in docs/02-design.md section 17. No fonts, images or scripts are loaded from any other
@@ -282,14 +283,19 @@ td .error { margin-top: var(--s-1); white-space: normal; }
 .pairs { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-1) var(--s-3); font-size: var(--t-table); line-height: var(--t-table-lh); }
 .pairs dd { text-align: right; font-variant-numeric: tabular-nums; }
 
-/* Dialog (F-5). In the mockups it opens with :target, without script. Ported unchanged: the Dialog component is
-   T-046's, on <dialog> with showModal() (architecture 15, 18), and how it uses these classes is decided there. */
-.backdrop { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; padding: var(--s-4);
-            background: rgba(28, 31, 29, .45); }
-.backdrop:target { display: flex; }
+/* Dialog (F-5). T-046: the Dialog component (src/components/Dialog.tsx) is a native <dialog> opened with showModal()
+   (architecture 15, 18). The browser draws it in the top layer, centred (its own "margin: auto" in a fixed box the
+   size of the window), over a ::backdrop pseudo-element of its own. So the mockup's .backdrop element and its
+   ":target" opening are gone; ::backdrop takes their dark ground (45% ink, design 17.5) and the 16 px kept free
+   around the box becomes a maximum width. A <dialog> also comes with the browser's border, padding, text colour and
+   maximum width; the reset below removes them, so the .dialog rules are the whole look. ".dialog" sets display: flex,
+   which would beat the browser's own "dialog:not([open]) { display: none; }", so that rule is repeated here. */
 .dialog { width: min(560px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; background: var(--surface);
           border-radius: var(--r-lg); box-shadow: var(--shadow-dialog); }
-.backdrop:target .dialog { animation: dialog-in var(--m-panel) var(--ease); }
+dialog.dialog { padding: 0; border: 0; color: var(--ink); max-width: calc(100% - 2 * var(--s-4)); }
+dialog.dialog:not([open]) { display: none; }
+dialog.dialog::backdrop { background: rgba(28, 31, 29, .45); }
+dialog.dialog[open] { animation: dialog-in var(--m-panel) var(--ease); }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(-6px); } }
 .dialog__head { padding: var(--s-5) var(--s-5) 0; }
 .dialog__title { font-size: var(--t-h2); line-height: var(--t-h2-lh); font-weight: 600; }
@@ -298,10 +304,9 @@ td .error { margin-top: var(--s-1); white-space: normal; }
 .dialog__body .field { margin-bottom: 0; }
 .dialog__foot { display: flex; justify-content: flex-end; gap: var(--s-3); padding: var(--s-4) var(--s-5) var(--s-5); border-top: 1px solid var(--line); }
 /* Compact dialog: the idle warning. One sentence and one button; it sits above any other dialog and stays a
-   centred box on a phone. */
-.backdrop--top { z-index: 50; }
+   centred box on a phone. T-046: the top layer puts it above the others (it is opened last), so the mockup's
+   .backdrop--top z-index is gone, as is .dialog--sample, which only drew it on the mockup index page. */
 .dialog--compact { width: min(420px, 100%); }
-.dialog--sample { box-shadow: var(--shadow-dialog); }
 
 /* Sign-in */
 .signin { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--s-6) var(--gutter); }
@@ -368,19 +373,25 @@ td .error { margin-top: var(--s-1); white-space: normal; }
   .stack td.lead::before { content: none; }
   .stack .input--qty { width: 100%; }
 
-  .backdrop { padding: 0; align-items: stretch; }
+  /* T-046: full screen, so no width is kept free; the compact warning keeps its 16 px from the screen edges. Its height
+     is fit-content, the browser's own for a <dialog>: "auto" would stretch it from top to bottom, because the browser
+     pins an open modal dialog to every edge of the window (inset: 0) and centres it with margin: auto. */
   .dialog { width: 100%; max-height: none; height: 100%; border-radius: 0; }
+  dialog.dialog { max-width: none; }
+  /* T-046, design 20.5: the body takes the spare height, so the buttons sit at the bottom of the full screen (the
+     mockup left them right under the body). The compact warning has no spare height, so it does not change. */
+  .dialog__body { flex-grow: 1; }
   .dialog__foot { flex-direction: column-reverse; }
   .dialog__foot .btn { width: 100%; }
-  .backdrop--top { padding: var(--s-4); align-items: center; }
   .dialog--compact { height: auto; border-radius: var(--r-lg); }
+  dialog.dialog--compact { height: fit-content; max-width: calc(100% - 2 * var(--s-4)); }
   .signin__card { padding: var(--s-5); }
 }
 
 /* Reduced motion: colours still change, nothing moves. The busy spinner keeps turning: it is the busy signal. */
 @media (prefers-reduced-motion: reduce) {
   .btn, .btn:hover, .btn:active { transform: none !important; }
-  .backdrop:target .dialog { animation: none; }
+  dialog.dialog[open] { animation: none; }
   /* T-042, design 13: the menu panel opens and closes at once. */
   .sidebar { transition: none; }
 }
@@ -388,4 +399,6 @@ td .error { margin-top: var(--s-1); white-space: normal; }
 @media (forced-colors: active) {
   .badge, .msg { border-color: CanvasText; }
   .nav a[aria-current="page"] { outline: 2px solid CanvasText; }
+  /* T-046, design 19: forced colours remove the shadow that is a dialog's only edge, so it gets a real border. */
+  dialog.dialog { border: 1px solid CanvasText; }
 }

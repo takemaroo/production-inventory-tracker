@@ -41,7 +41,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-045 done, logo wired in; T-046 to T-066 to do) |
+| 4 | Build | in progress | code (T-035 to T-046 done, logo wired in; T-047 to T-066 to do) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: T-046 (dialogs, idle warning and idle sign-out), then `code-reviewer`.
+v1.2 phase 4: T-047 (picker and Record a receipt), then `code-reviewer`.
 
 ## Log
 
@@ -151,6 +151,7 @@ v1.2 phase 4: T-046 (dialogs, idle warning and idle sign-out), then `code-review
 - 2026-11-29 Logo wired in (#297): BrandMark (symbol-small.svg at 20 px) in the header and on sign-in, gradient .mark removed with a no-gradient guard, favicon.ico/svg served from public/ (byte copies guarded by a Vitest test), README lockup with a dark-theme source; favicon allowance #272 removed. Approved by `code-reviewer` after one follow-up round. Vitest 657/657, e2e 42/42, .NET 2,828/2,828. Started T-045.
 - 2026-12-05 Ponytail reviewed (owner request): plugin and hooks not installed (#304); ponytail-review (preloaded by code-reviewer) and ponytail-audit installed (#305); developer agents gain the smallest-complete-change order and the shortcut: convention (#306). T-045 re-review resumed after the weekly usage limit.
 - 2026-12-05 T-045 (form toolkit and Change password) done: Field, MessageArea, Banner (flash), BusyButton, useSubmit (one request per click or Enter), formChecks (F-7); Change password per design 16.2 ending at sign-in; sign-in switched to the shared pieces; shared e2e helper expectRefusalLogged (#303). Approved by `code-reviewer` after one fix round (#298-#303). Vitest 698/698, e2e 48/48, .NET 2,828/2,828. Started T-046.
+- 2026-12-05 T-046 (dialogs, idle warning and idle sign-out) done: native <dialog> with showModal (F-5, busy hold, focus rules, refusal copied on close), wall-clock idle watcher (warning at 14 min, sign-out at 15, visibilitychange gaps), warning drawn by the frame above any dialog. The review caught a real bug: a tap or click on "Stay signed in" fell through to the page behind; fixed by swallowing the press after a pointer close (#310). Playwright fixed at 2 workers like CI (#311). Approved by `code-reviewer` after one fix round (#307-#311). Vitest 745/745, e2e 62/62, .NET 2,828/2,828. Started T-047.
 
 ## Follow-ups to route
 
@@ -222,3 +223,6 @@ v1.2 phase 4: T-046 (dialogs, idle warning and idle sign-out), then `code-review
 - delivery manager (before v1.2 phase 5 QA): run the ponytail-audit skill once over the whole repository (#305); route findings like a review.
 - frontend-developer (next owner of src/app/, low priority, maybe T-066): drop any banner flash not handed to the new path (e.g. an effect in ScreenGate), closing the Not allowed/Not found stale-banner gap (#300).
 - code-reviewer (T-047 onward): check every screen that shows a banner calls useBanner in its top component, unconditionally, before any early return (#300).
+- ux-designer (small): design 19's "Tab and Shift+Tab stay on it" for the idle warning conflicts with AC-34.7a and design 12.3 (any key closes it); reword design 19 (#308 c).
+- qa-engineer (v1.2, T-048 onward): show once in Edge that Escape and the browser's own dialog close request are held while a dialog's request runs (jsdom cannot fire cancel).
+- frontend-developer (next task touching e2e/idle.spec.ts, nit): make the tap test pause about 100 ms between touch start and end (CDP Input.dispatchTouchEvent) so it catches the click-through bug on its own.
