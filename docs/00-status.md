@@ -41,7 +41,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-044 done; T-045 to T-066 to do; logo and brand work added, #278) |
+| 4 | Build | in progress | code (T-035 to T-045 done, logo wired in; T-046 to T-066 to do) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: T-045 (form toolkit and Change password), then `code-reviewer`.
+v1.2 phase 4: T-046 (dialogs, idle warning and idle sign-out), then `code-reviewer`.
 
 ## Log
 
@@ -149,6 +149,8 @@ v1.2 phase 4: T-045 (form toolkit and Change password), then `code-reviewer`.
 - 2026-11-29 CI green again: run 46232323128 for faf19f1 passed every step in 8 min 24 s (front-end tests 19 s, end-to-end 60 s, .NET 5 min 33 s). The T-044 end-to-end step measured 56-60 s on CI. Brand work (#278) started with `brand-designer`.
 - 2026-11-29 Brand work: `brand-designer` wrote docs/brand.md and two rounds of logo concepts. Concept A dropped after a WIPO knockout search found a live same-market mark (#293); round 2's F (Half-lap) chosen after the owner's own WIPO search found only a mark cancelled in 1996 (#294); refined and kit built in design/brand/; owner approved it as the official logo (#296). Registration deferred until sales (#295).
 - 2026-11-29 Logo wired in (#297): BrandMark (symbol-small.svg at 20 px) in the header and on sign-in, gradient .mark removed with a no-gradient guard, favicon.ico/svg served from public/ (byte copies guarded by a Vitest test), README lockup with a dark-theme source; favicon allowance #272 removed. Approved by `code-reviewer` after one follow-up round. Vitest 657/657, e2e 42/42, .NET 2,828/2,828. Started T-045.
+- 2026-12-05 Ponytail reviewed (owner request): plugin and hooks not installed (#304); ponytail-review (preloaded by code-reviewer) and ponytail-audit installed (#305); developer agents gain the smallest-complete-change order and the shortcut: convention (#306). T-045 re-review resumed after the weekly usage limit.
+- 2026-12-05 T-045 (form toolkit and Change password) done: Field, MessageArea, Banner (flash), BusyButton, useSubmit (one request per click or Enter), formChecks (F-7); Change password per design 16.2 ending at sign-in; sign-in switched to the shared pieces; shared e2e helper expectRefusalLogged (#303). Approved by `code-reviewer` after one fix round (#298-#303). Vitest 698/698, e2e 48/48, .NET 2,828/2,828. Started T-046.
 
 ## Follow-ups to route
 
@@ -217,3 +219,6 @@ v1.2 phase 4: T-045 (form toolkit and Change password), then `code-reviewer`.
 - ux-designer (small, from the brand work): design 12.2 and 16.1 name the logo file (symbol-small.svg at 20 px); design 17 notes the logo's green exception (#291); correct the 17.1 contrast figures (--muted 6.42/5.88/5.48:1, --done-ink 6.95:1).
 - tech-lead (from the logo review): architecture 12 should list src/InventoryTracker.Web/public/ (tab icons only, byte copies of design/brand/web/, guarded by a test); architecture 13's table still uses /favicon.ico as its example of a missing file.
 - technical-writer (v1.2 release): README heading and the "Version 1.1 is an API only" text are out of date now that there is a front end.
+- delivery manager (before v1.2 phase 5 QA): run the ponytail-audit skill once over the whole repository (#305); route findings like a review.
+- frontend-developer (next owner of src/app/, low priority, maybe T-066): drop any banner flash not handed to the new path (e.g. an effect in ScreenGate), closing the Not allowed/Not found stale-banner gap (#300).
+- code-reviewer (T-047 onward): check every screen that shows a banner calls useBanner in its top component, unconditionally, before any early return (#300).

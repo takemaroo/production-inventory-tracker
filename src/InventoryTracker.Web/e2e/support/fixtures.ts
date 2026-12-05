@@ -30,6 +30,23 @@ export interface BrowserFinding {
   readonly kind: 'csp-violation' | 'console-error' | 'page-error' | 'other-origin-request';
   /** What happened, in words, for the failure message. */
   readonly detail: string;
+  /** For a console error: the console line exactly as the browser wrote it. */
+  readonly text?: string;
+  /** For a console error: the address the browser names as its source (for a failed request, that request's). */
+  readonly location?: string;
+}
+
+/**
+ * The line Edge and Chrome write to the console by themselves for an answer of 400 or more, for example "Failed to load
+ * resource: the server responded with a status of 400 (Bad Request)". The words in brackets are the status's name.
+ */
+function refusalLinePattern(status: number): RegExp {
+  // A regular expression literal cannot hold a variable, so the status is placed with `new RegExp`. The status is a
+  // whole number (checked), so it adds no pattern characters of its own; the brackets are matched as brackets.
+  if (!Number.isInteger(status)) {
+    throw new TypeError('The status must be a whole number.');
+  }
+  return new RegExp(String.raw`^Failed to load resource: the server responded with a status of ${status} \(.+\)$`);
 }
 
 /** What the page script below reports for each Content-Security-Policy violation. */
@@ -112,7 +129,12 @@ export class BrowserChecks {
       // No console error is allowed, not even the browser's own 404 for /favicon.ico. Decision #272 once allowed that
       // one, while the front end had no icon; the logo task gave it one (decisions #296, #297) and removed the
       // allowance, so a missing file of this site always fails the test (proven in e2e/harness.spec.ts).
-      this.#findings.push({ kind: 'console-error', detail: `${message.text()} (at ${message.location().url})` });
+      this.#findings.push({
+        kind: 'console-error',
+        detail: `${message.text()} (at ${message.location().url})`,
+        text: message.text(),
+        location: message.location().url,
+      });
     });
     context.on('weberror', (webError) => {
       this.#findings.push({ kind: 'page-error', detail: String(webError.error()) });
@@ -129,11 +151,61 @@ export class BrowserChecks {
   }
 
   /**
-   * Hands over what has been found so far and forgets it. Only the self-tests of the harness use this
-   * (e2e/harness.spec.ts), to prove each check really catches what it should, and then to leave the test clean.
+   * Hands over everything found so far and forgets it. Used where a test plants a problem on purpose and must take it
+   * out once seen: the self-tests of the harness (e2e/harness.spec.ts), which prove each check catches what it should,
+   * and the CSP test of e2e/thin-slice.spec.ts, which plants a refused style. A refusal from the API, which a screen
+   * shows as part of its normal path, is taken out with {@link expectRefusalLogged} instead, which removes only that
+   * line.
    */
   takeFindings(): BrowserFinding[] {
     return this.#findings.splice(0, this.#findings.length);
+  }
+
+  /**
+   * Waits for the browser's own console line for a refused request, and takes out exactly `count` of them, leaving
+   * every other finding for the end-of-test check (decision #303).
+   *
+   * Edge and Chrome write "Failed to load resource: the server responded with a status of 400 (Bad Request)" to the
+   * console for every answer of 400 or more, also when the page asked with `fetch` and shows the refusal itself. The
+   * front end writes nothing there (AC-34.5). For a screen whose criterion is a refusal (AC-35.3, a wrong current
+   * password), that line is expected, so the test names it here. A line counts only when its whole text is that
+   * sentence with this `status`, and the address the browser gives as its source is exactly this site's origin plus
+   * `path` (for example "/api/v1/auth/change-password"; no query). Any other console error, CSP violation or request
+   * to another origin is left in place and still fails the test.
+   *
+   * Fails the test if fewer than `count` such lines arrive within the usual wait. Each removal is added to the test's
+   * report as a "known issue (decision #303)" annotation.
+   */
+  async expectRefusalLogged(path: string, status: number, count = 1): Promise<void> {
+    const pattern = refusalLinePattern(status);
+    const address = `${this.#appOrigin}${path}`;
+    const matches = (finding: BrowserFinding) =>
+      finding.kind === 'console-error' && pattern.test(finding.text ?? '') && finding.location === address;
+
+    await expect
+      .poll(() => this.#findings.filter(matches).length, {
+        message: `the browser's console line for the ${status} answer to ${path}`,
+      })
+      .toBeGreaterThanOrEqual(count);
+
+    // Take out exactly `count` of them, the earliest first; everything else stays.
+    let left = count;
+    for (let index = 0; index < this.#findings.length && left > 0; ) {
+      const finding = this.#findings[index];
+      if (finding !== undefined && matches(finding)) {
+        this.#findings.splice(index, 1);
+        left -= 1;
+      } else {
+        index += 1;
+      }
+    }
+    // `base.info()` is the running test's details (Playwright's own `test`, which `test` below extends).
+    base.info().annotations.push({
+      type: 'known issue (decision #303)',
+      description:
+        `the browser's own console line for ${count} refused request(s) to ${path} (status ${status}) ` +
+        'was expected and removed',
+    });
   }
 
   /** Fails the test when anything was found, listing every finding. */

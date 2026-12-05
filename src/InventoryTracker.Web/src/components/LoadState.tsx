@@ -11,6 +11,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { failureText } from '../api/http';
+import { BusyButton } from './BusyButton';
 import { SafeText } from './SafeText';
 import { isReloading, type ApiRead, type ApiReadState } from './useApiRead';
 
@@ -148,28 +149,5 @@ export function RefreshButton({ read }: RefreshButtonProps) {
     <BusyButton busy={isReloading(read.state)} onClick={read.reload}>
       {refreshText}
     </BusyButton>
-  );
-}
-
-/**
- * A secondary button with the busy state of design 12.4 and 17.5: while busy it is `aria-disabled` (not `disabled`,
- * so it keeps focus and is still read out) and shows the 16 px spinner before its unchanged label, so it keeps its
- * size. Presses while busy are ignored (the read hook ignores them too).
- */
-function BusyButton({ busy, onClick, children }: { readonly busy: boolean; readonly onClick: () => void; readonly children: string }) {
-  return (
-    <button
-      className="btn btn--secondary"
-      type="button"
-      aria-disabled={busy ? true : undefined}
-      onClick={() => {
-        if (!busy) {
-          onClick();
-        }
-      }}
-    >
-      {busy ? <span className="spin" aria-hidden="true"></span> : null}
-      {children}
-    </button>
   );
 }

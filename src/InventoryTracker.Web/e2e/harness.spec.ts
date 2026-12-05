@@ -69,6 +69,52 @@ test.describe('harness self-tests', () => {
     expect(details).toContain('404');
   });
 
+  // fixtures.ts, expectRefusalLogged (decision #303): a screen spec names the browser's own console line for a refusal
+  // it expects. The helper must take out exactly that many lines for exactly that address and status, and leave every
+  // other finding in place, so an unrelated console error (or a refusal from another address) still fails the test.
+  test('Decision #303 harness: expectRefusalLogged removes only the named refusal lines; anything else still fails', async ({
+    page,
+    browserChecks,
+  }) => {
+    await page.goto('/sign-in');
+    const statuses = await page.evaluate(async () => {
+      // Runs in the browser: two refused requests to one API address that does not exist, one to another, and an
+      // unrelated console error. The API answers each with a status of 400 or more.
+      const named = [await fetch('/api/v1/harness-refusal'), await fetch('/api/v1/harness-refusal')];
+      const other = await fetch('/api/v1/harness-other');
+      console.error('planted unrelated error');
+      return { named: named.map((response) => response.status), other: other.status };
+    });
+    const status = statuses.named[0] ?? 0;
+    expect(status).toBeGreaterThanOrEqual(400);
+    expect(statuses.named).toEqual([status, status]);
+
+    await browserChecks.expectRefusalLogged('/api/v1/harness-refusal', status, 2);
+
+    // What is left still fails the end-of-test check: the unrelated error, and the other address's line.
+    await expect
+      .poll(() => {
+        try {
+          browserChecks.expectNothingFound();
+          return 'nothing left';
+        } catch (error) {
+          return String(error);
+        }
+      })
+      .toContain('planted unrelated error');
+    const left: string[] = [];
+    await expect
+      .poll(() => {
+        left.push(...browserChecks.takeFindings().map((finding) => finding.detail));
+        return left.length;
+      })
+      .toBe(2);
+    expect(left.filter((detail) => detail.includes('planted unrelated error'))).toHaveLength(1);
+    const otherLine = `the server responded with a status of ${statuses.other}`;
+    expect(left.filter((detail) => detail.includes(otherLine) && detail.includes('/api/v1/harness-other'))).toHaveLength(1);
+    expect(left.filter((detail) => detail.includes('/api/v1/harness-refusal'))).toEqual([]);
+  });
+
   // The network check behind every test (fixtures.ts, check 3; AC-37.8). The other origin is answered by Playwright
   // itself (`route.fulfill`), so nothing leaves the machine; the browser still makes, and reports, the request.
   test('the network check catches a request to another origin (AC-37.8)', async ({ page, browserChecks }) => {

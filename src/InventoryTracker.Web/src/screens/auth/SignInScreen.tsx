@@ -2,14 +2,26 @@
  * The sign-in screen (US-34; design 16.1, mockup design/mockups/sign-in.html; architecture 15).
  *
  * The class names are the design's (design/mockups/app.css), so the screen takes its look from the stylesheet that
- * T-042 adds, with no inline style (the source guard forbids it, AC-37.5).
+ * T-042 adds, with no inline style (the source guard forbids it, AC-37.5). Since T-045 the message areas, the fields
+ * and the busy button are the shared form toolkit's (src/components/), which draw the same markup T-041 wrote here
+ * (decision #262 e), so the screen behaves exactly as before.
  */
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
-import { failureText, fieldErrors, type ApiFailure } from '../../api/http';
+import type { ApiFailure } from '../../api/http';
 import { BrandMark } from '../../app/BrandMark';
 import { documentTitle, productName } from '../../app/documentTitle';
-import { SafeText } from '../../components/SafeText';
+import { BusyButton } from '../../components/BusyButton';
+import { Field } from '../../components/Field';
+import {
+  checkRequired,
+  checkRequiredPassword,
+  checksProblem,
+  failureProblem,
+  type FormProblem,
+} from '../../components/formChecks';
+import { InfoMessage, MessageArea } from '../../components/MessageArea';
+import { useSubmit } from '../../components/useSubmit';
 import { formatUtcOffset } from '../../format/times';
 import { signIn } from '../../session/session';
 import { useSession } from '../../session/SessionContext';
@@ -31,50 +43,37 @@ export const passwordRequiredText = 'Password is required.';
 /** The field names a message can belong to on this form; they are also the API's `errors` keys (design 12.4). */
 type FieldName = 'email' | 'password';
 
-/** What the message area shows after a failed sign-in or a failed check, and the messages under each field. */
-interface Problem {
-  /** Each message, in order; the API's `detail` word for word for a refusal (F-1). */
-  readonly messages: readonly string[];
-  readonly fields: Readonly<Partial<Record<FieldName, readonly string[]>>>;
-}
+/** The fields a refusal's `errors` may name. */
+const formFields: readonly FieldName[] = ['email', 'password'];
 
 /**
  * Design 12.4, AC-34.3: the checks the front end makes itself before sending. Email blank (spaces count as blank, as
  * the API judges it) or password empty (a password of spaces is still a password, as for the API) gives the API's
  * own sentence, so the user sees the same words either way. Returns null when both are filled.
  */
-function checkFields(email: string, password: string): Problem | null {
-  const fields: Partial<Record<FieldName, readonly string[]>> = {};
-  const messages: string[] = [];
-  if (email.trim() === '') {
-    fields.email = [emailRequiredText];
-    messages.push(emailRequiredText);
-  }
-  if (password === '') {
-    fields.password = [passwordRequiredText];
-    messages.push(passwordRequiredText);
-  }
-  return messages.length === 0 ? null : { messages, fields };
+function checkFields(email: string, password: string): FormProblem<FieldName> | null {
+  return checksProblem<FieldName>([
+    checkRequired('email', email, emailRequiredText),
+    checkRequiredPassword('password', password, passwordRequiredText),
+  ]);
 }
 
 /**
  * What a failed sign-in shows (design 16.1, 12.4). A refusal ("Invalid email or password.", "Account temporarily
  * locked. Try again later.", AC-34.3) is the API's `detail` word for word, with any `email` or `password` field
  * message also under its field. No answer is the F-2 text (AC-34.8). "Nothing was changed." is not shown: signing in
- * is not a change.
+ * is not a change (decision #262 c).
  */
-function problemFrom(failure: ApiFailure): Problem {
-  const errors = fieldErrors(failure);
-  const fields: Partial<Record<FieldName, readonly string[]>> = {};
-  if (errors.email !== undefined) {
-    fields.email = errors.email;
-  }
-  if (errors.password !== undefined) {
-    fields.password = errors.password;
-  }
-  // `session-ended` has no text of its own (failureText gives null). The sign-in request never carries a token, so
-  // the API does not answer it `not-authenticated`; if it ever did, its message is this one (design 7.1).
-  return { messages: [failureText(failure) ?? expiredText], fields };
+function problemFrom(failure: ApiFailure): FormProblem<FieldName> {
+  // `session-ended` gives no problem of its own. The sign-in request never carries a token, so the API does not answer
+  // it `not-authenticated`; if it ever did, its message is this one (design 7.1, decision #262 f).
+  return (
+    failureProblem(failure, formFields, { change: false }) ?? {
+      nothingChanged: false,
+      messages: [expiredText],
+      fields: {},
+    }
+  );
 }
 
 /**
@@ -99,20 +98,27 @@ export function SignInScreen() {
   const arrival = arrivalMessage(searchParams.get(endedParameter));
 
   // useState keeps a value between draws of this component and gives a function to change it; changing it draws the
-  // component again. The fields are "controlled": React holds what is typed and the inputs show that value, so the
-  // screen can keep the email and empty the password after a refusal (AC-34.3).
+  // component again. The fields are "controlled" (src/components/Field.tsx): React holds what is typed and the inputs
+  // show that value, so the screen can keep the email and empty the password after a refusal (AC-34.3).
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [problem, setProblem] = useState<Problem | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<FormProblem<FieldName> | null>(null);
 
-  // useRef keeps a value between draws without drawing again when it changes. Here: the page elements to move focus
-  // to, and the F-3 busy flag. The flag is a ref as well as state because a state change only shows at the next draw;
-  // two Enter presses in the same moment would both still see "not busy". The ref changes at once.
+  // useRef keeps a value between draws without drawing again when it changes. Here: the fields, to move focus to.
   const emailInput = useRef<HTMLInputElement>(null);
   const passwordInput = useRef<HTMLInputElement>(null);
-  const messageArea = useRef<HTMLDivElement>(null);
-  const sending = useRef(false);
+
+  // F-3: one request per click or Enter (src/components/useSubmit.ts). A failed check sends nothing. A success is
+  // 'leaving', so the form stays busy, which the redraw below reads to know the sign-in happened on this screen.
+  const submit = useSubmit(() => {
+    const failedCheck = checkFields(email, password);
+    if (failedCheck !== null) {
+      setProblem(failedCheck);
+      return null;
+    }
+    return send(email, password);
+  });
+  const { busy } = submit;
 
   // useEffect runs code after React has put the screen on the page; the list at the end says when to run it again
   // ([] means only once, when the screen first appears). Design 16.1: focus starts in Email, or in Password when Email
@@ -126,14 +132,6 @@ export function SignInScreen() {
     }
   }, []);
 
-  // Design 12.4: after a refusal or a failed check, focus moves to the message area (it has tabIndex -1), so a screen
-  // reader reads it at once. Each failure is a new object, so the same message twice still moves focus again.
-  useEffect(() => {
-    if (problem !== null) {
-      messageArea.current?.focus();
-    }
-  }, [problem]);
-
   if (session !== null) {
     // Signed in. The session module's change draws this screen again, and `replace` swaps the sign-in entry, so Back
     // does not lead to the form again. Which address opens depends on how the session came to be here:
@@ -144,36 +142,18 @@ export function SignInScreen() {
     return <Navigate to={busy ? destination : homePath} replace />;
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    // A form's submit would normally load a new page; preventDefault stops that, so the request is sent from here.
-    event.preventDefault();
-    // F-3: one request per click or Enter; further submits while it runs are ignored.
-    if (sending.current) {
-      return;
-    }
-    const failedCheck = checkFields(email, password);
-    if (failedCheck !== null) {
-      setProblem(failedCheck);
-      return;
-    }
-
-    sending.current = true;
-    setBusy(true);
-    const result = await signIn(email, password);
+  async function send(typedEmail: string, typedPassword: string) {
+    const result = await signIn(typedEmail, typedPassword);
     if (result.ok) {
-      // The session has started; this screen is already being replaced by the return path (above). `busy` is left
-      // true on purpose: it is what tells that redraw that the sign-in happened here.
-      return;
+      // The session has started; this screen is already being replaced by the return path (above). The form stays
+      // busy on purpose: it is what tells that redraw that the sign-in happened here.
+      return 'leaving' as const;
     }
-    sending.current = false;
-    setBusy(false);
     // AC-34.3, F-1, row 84: the email stays, the password is emptied after any refusal.
     setPassword('');
     setProblem(problemFrom(result.failure));
+    return 'done' as const;
   }
-
-  const emailErrors = problem?.fields.email;
-  const passwordErrors = problem?.fields.password;
 
   return (
     <main className="signin" id="main">
@@ -188,92 +168,46 @@ export function SignInScreen() {
         <h1 className="title title--gap">Sign in</h1>
 
         {problem !== null ? (
-          // Design 16.1: a refusal replaces the arrival message, in the error style.
-          <div className="msg msg--error" tabIndex={-1} ref={messageArea}>
-            <span className="msg__icon" aria-hidden="true">
-              !
-            </span>
-            <div className="msg__body">
-              {problem.messages.map((message, index) => (
-                <p key={index}>
-                  <SafeText text={message} />
-                </p>
-              ))}
-            </div>
-          </div>
+          // Design 16.1, 12.4: a refusal or a failed check replaces the arrival message, in the error style. The
+          // message area takes focus, so a screen reader reads it at once.
+          <MessageArea problem={problem} />
         ) : arrival !== null ? (
           // Design 16.1, 19: the arrival message is in the info style and is a "status" region, which a screen
           // reader announces without moving focus.
-          <div className="msg msg--info" role="status" tabIndex={-1}>
-            <span className="msg__icon" aria-hidden="true">
-              i
-            </span>
-            <div className="msg__body">
-              <p>{arrival}</p>
-            </div>
-          </div>
+          <InfoMessage text={arrival} />
         ) : null}
 
         {/* noValidate: the browser's own check bubbles are off; the design's checks and texts are used instead. */}
-        <form noValidate onSubmit={handleSubmit}>
-          <div className="field">
-            <label className="label" htmlFor="email">
-              Email
-            </label>
-            <input
-              className="input"
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="username"
-              spellCheck={false}
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              ref={emailInput}
-              aria-invalid={emailErrors !== undefined ? true : undefined}
-              aria-describedby={emailErrors !== undefined ? 'email-error' : undefined}
-            />
-            {emailErrors !== undefined ? <FieldError id="email-error" messages={emailErrors} /> : null}
-          </div>
-          <div className="field">
-            <label className="label" htmlFor="password">
-              Password
-            </label>
-            <input
-              className="input"
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              ref={passwordInput}
-              aria-invalid={passwordErrors !== undefined ? true : undefined}
-              aria-describedby={passwordErrors !== undefined ? 'password-error' : undefined}
-            />
-            {passwordErrors !== undefined ? <FieldError id="password-error" messages={passwordErrors} /> : null}
-          </div>
-          {/*
-            F-3, design 12.4: while busy the button is marked aria-disabled (not disabled, so it keeps focus and stays
-            readable) and shows the 16 px spinner before its unchanged label, so it does not change size.
-          */}
-          <button className="btn btn--primary" type="submit" aria-disabled={busy ? true : undefined}>
-            {busy ? <span className="spin" aria-hidden="true"></span> : null}
+        <form noValidate onSubmit={submit.onSubmit}>
+          <Field
+            id="email"
+            label="Email"
+            type="email"
+            autoComplete="username"
+            spellCheck={false}
+            value={email}
+            onChange={setEmail}
+            ref={emailInput}
+            errors={problem?.fields.email}
+          />
+          <Field
+            id="password"
+            label="Password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={setPassword}
+            ref={passwordInput}
+            errors={problem?.fields.password}
+          />
+          {/* F-3, design 12.4: busy while the request runs (aria-disabled and the spinner; the label stays). */}
+          <BusyButton busy={busy} type="submit" variant="primary">
             Sign in
-          </button>
+          </BusyButton>
         </form>
       </div>
       {/* F-8, design 12.2: the footer line, the sign-in screen included. */}
       <p className="footer">Times are local ({formatUtcOffset()}).</p>
     </main>
-  );
-}
-
-/** Design 12.4: a field's message under it, tied to the field by `aria-describedby`. */
-function FieldError({ id, messages }: { readonly id: string; readonly messages: readonly string[] }) {
-  return (
-    <p className="error" id={id}>
-      <SafeText text={messages.join(' ')} />
-    </p>
   );
 }
