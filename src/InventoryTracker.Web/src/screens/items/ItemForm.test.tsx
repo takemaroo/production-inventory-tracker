@@ -370,4 +370,20 @@ describe('Edit item (US-57, design 16.27)', () => {
     expect(main().getByRole('link', { name: 'See all items' }).getAttribute('href')).toBe('/items');
     expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
   });
+
+  // Design 12.11, F-2 (T-049 review follow-up): a read with no answer shows the F-2 sentence and Try again, the route
+  // table's title, and no form, so nothing can be saved over an item that was never read. With no item there is no
+  // name for the back link either, so none is shown (decision #316 d).
+  it('F-2: a read with no answer shows the message and Try again, and no form', async () => {
+    await signInAs(stubs, ['Manager']);
+    fetchStub.mockRejectedValue(new TypeError('Failed to fetch'));
+    openAt('/items/3/edit');
+
+    await screen.findByText('Cannot reach the API. Check that it is running, then try again.');
+    expect(main().getByRole('heading', { level: 1 }).textContent).toBe('Edit item (#3)');
+    expect(main().getByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
+    expect(main().queryByRole('button', { name: 'Save item' })).toBeNull();
+    expect(main().queryByRole('link', { name: /^Back to/ })).toBeNull();
+  });
 });

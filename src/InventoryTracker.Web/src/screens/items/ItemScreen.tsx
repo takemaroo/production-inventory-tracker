@@ -6,8 +6,8 @@
  * and Delete item for a Manager, then Refresh), the banner and the message area, then the Item panel with the type,
  * unit, creation time and description. Delete item opens the F-5 dialog.
  *
- * The recipe panel of design 16.28 (finished products, for Warehouse, Production and Manager users) is T-050's; its
- * place is marked below, after the Item panel.
+ * Under it, for a finished product and a Warehouse, Production or Manager user, the recipe panel (./RecipePanel.tsx,
+ * T-050; AC-58.1 to AC-58.3). The screen's Refresh reloads the item and the recipe together (F-14).
  *
  * The route table (src/app/routes.tsx) imports this component by its file and export name. Its title there is
  * "Item (#7)", shown until the item has loaded; this screen then sets the real one (decision #264). The frame has
@@ -27,13 +27,14 @@ import { failureProblem } from '../../components/formChecks';
 import { LoadFailure, LoadingLine, RefreshButton } from '../../components/LoadState';
 import { MessageArea } from '../../components/MessageArea';
 import { NameWithId, SafeText } from '../../components/SafeText';
-import { useApiRead } from '../../components/useApiRead';
+import { isReloading, useApiRead, type ApiRead } from '../../components/useApiRead';
 import { useSubmit } from '../../components/useSubmit';
 import { ValueOrNone } from '../../format/NoValue';
 import { itemLabel } from '../../format/names';
 import { formatLocalTime } from '../../format/times';
 import { useSession } from '../../session/SessionContext';
 import { backToItemsText, itemsListPath, itemTypeWords } from './ItemsScreen';
+import { canViewRecipes, RecipePanel, useRecipeRead } from './RecipePanel';
 
 /** Design 16.28, 18.2: the Manager's action that opens Edit item (16.27). */
 export const editItemButtonText = 'Edit item';
@@ -58,6 +59,8 @@ export const itemPanelTitle = 'Item';
  *   opens without it, with "Deleted item Shredded cheese 1 kg bag (#7)."; a refusal ("Cheese has movements, recipe
  *   lines, order lines or sales order lines and cannot be deleted.") stays in the dialog, and the item stays.
  * - AC-57.6: Warehouse, Production and Seller users see the detail only, with no Edit item or Delete item (F-11).
+ * - AC-58.1, AC-58.2: a finished product shows its recipe panel to Warehouse, Production and Manager users. A raw
+ *   material has none, and for a Seller-only user the panel is absent and the recipe is never requested.
  * - F-12: a `404` shows 16.34, "Item not found", the API's "Item 9 not found." and "See all items".
  */
 export function ItemScreen() {
@@ -67,8 +70,9 @@ export function ItemScreen() {
   const navigate = useNavigate();
   const id = useRecordNumber('id');
   const defaultTitle = useDefaultPageTitle();
+  const roles = useSession()?.roles ?? [];
   // F-11, AC-57.6: only a Manager may edit or delete an item (design 12.10: any of the user's roles counts).
-  const isManager = useSession()?.roles.includes('Manager') ?? false;
+  const isManager = roles.includes('Manager');
 
   // Design 16.28: `GET /items/{id}`, read when the screen opens and again only on Refresh (F-14). Refresh shows the
   // item as stored now; the screen has no field of its own, so nothing typed is ever replaced by it.
@@ -77,6 +81,23 @@ export function ItemScreen() {
   const { state } = read;
   // Design 12.11: while loading, and after a failed read (a Refresh or Try again included), no stale item is shown.
   const item = state.kind === 'loaded' ? state.data : null;
+
+  // AC-58.1, AC-58.2, design 16.28: the recipe is read only for a finished product, and only when one of the user's
+  // roles may view recipes. Until the item has loaded, nothing is wanted, so a Seller-only user, and anyone looking at
+  // a raw material, never causes a recipe request.
+  const wantsRecipe = item !== null && item.type === 'FinishedProduct' && canViewRecipes(roles);
+  const recipeRead = useRecipeRead(id, wantsRecipe);
+
+  // F-14, design 12.6: the one Refresh in the title row reloads the whole screen, the item and its recipe. It is busy
+  // while either runs. (A failed recipe read also has its own Try again inside the panel, design 16.28.)
+  const refresh: ApiRead<unknown> = {
+    state:
+      read.state.kind === 'loaded' && isReloading(recipeRead.state) ? { ...read.state, refreshing: true } : read.state,
+    reload: () => {
+      read.reload();
+      recipeRead.reload();
+    },
+  };
 
   const deleteDialog = useDialog();
 
@@ -136,7 +157,7 @@ export function ItemScreen() {
               </button>
             </>
           ) : null}
-          <RefreshButton read={read} />
+          <RefreshButton read={refresh} />
         </div>
       </div>
 
@@ -179,8 +200,8 @@ export function ItemScreen() {
         </section>
       ) : null}
 
-      {/* T-050: the recipe panel of design 16.28 goes here, for a finished product and W, P or M only (AC-58.1,
-          AC-58.2). */}
+      {/* Design 16.28: the recipe panel, for a finished product and W, P or M only (AC-58.1, AC-58.2). */}
+      {wantsRecipe && item !== null ? <RecipePanel item={item} read={recipeRead} canEdit={isManager} /> : null}
 
       {deleteDialog.isOpen && item !== null ? (
         <Dialog

@@ -165,6 +165,10 @@ test.describe('Items (US-57, design 16.26 to 16.28)', () => {
     // AC-57.4: the new item is deleted; Items opens without it, with the banner.
     const renamedLabel = `${renamed} (#${id})`;
     await openItemFromList(page, renamedLabel);
+    // T-050: the new item is a finished product with no recipe, so each of its three detail views (after Add item,
+    // after Save item, and now) read its recipe and got the API's "no recipe" 404 (design 16.28), for which the
+    // browser writes its own console line (decision #303).
+    await browserChecks.expectRefusalLogged(`/api/v1/items/${id}/recipe`, 404, 3);
     await page.getByRole('main').getByRole('button', { name: 'Delete item' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete item' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Items' })).toBeVisible();
