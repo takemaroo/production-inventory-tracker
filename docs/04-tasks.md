@@ -57,8 +57,8 @@ There is no front end in v1, so every task is owned by `backend-developer` and r
 | T-046 | (v1.2) Dialogs, idle warning and idle sign-out | frontend-developer | T-045 | done |
 | T-047 | (v1.2) Picker and Record a receipt | frontend-developer | T-045 | done |
 | T-048 | (v1.2) Units | frontend-developer | T-043, T-046, T-047 | done |
-| T-049 | (v1.2) Items | frontend-developer | T-043, T-046, T-047 | in progress |
-| T-050 | (v1.2) Recipes | frontend-developer | T-049 | todo |
+| T-049 | (v1.2) Items | frontend-developer | T-043, T-046, T-047 | done |
+| T-050 | (v1.2) Recipes | frontend-developer | T-049 | in progress |
 | T-051 | (v1.2) Production orders: list, detail, cancel | frontend-developer | T-043, T-046 | todo |
 | T-052 | (v1.2) New production order | frontend-developer | T-047, T-051 | todo |
 | T-053 | (v1.2) Send materials | frontend-developer | T-051 | todo |

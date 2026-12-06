@@ -41,7 +41,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-048 done, logo wired in; T-049 to T-066 to do) |
+| 4 | Build | in progress | code (T-035 to T-049 done, logo wired in; T-050 to T-066 to do) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: T-049 (Items), then `code-reviewer`.
+v1.2 phase 4: T-050 (Recipes), then `code-reviewer`.
 
 ## Log
 
@@ -155,6 +155,7 @@ v1.2 phase 4: T-049 (Items), then `code-reviewer`.
 - 2026-12-05 CI red on 5aa3c3b: AC-55 p95 over 1 s from two runner-wide stalls (23 of 25 rounds normal). Tech-lead ruling #312: on GitHub Actions the test asserts p90 (18th of 20) instead of p95; the owner's machine keeps p95. Playwright step ruled out. Approved by `code-reviewer`.
 - 2026-12-06 T-047 (picker and Record a receipt) done: shared combobox Picker (F-13 narrowing by name or id, fixed id suffix, only a chosen record sent, direction markers in a chosen name), read-only items/customers/units API files, Record a receipt per design 16.4, Field gains date/multiline/unit. Authorised app.css fix: the listbox scrolls, not its wrapper (axe scrollable-region-focusable, #314). Review caught a chosen bidi name shown reordered (AC-37.3), fixed. Picker in Edge with 501 records: open 33 ms, narrow 24 ms, widen 15 ms. Approved by `code-reviewer` after one fix round (#313, #314). Vitest 784/784, e2e 64/64, .NET 2,828/2,828. Started T-048.
 - 2026-12-06 T-048 (Units) done: list with Add unit for Managers, detail with rename (hidden-direction line from the stored name) and delete through the red Dialog; refusals word for word. Review caught a refusal outliving Refresh, fixed with a test. Approved by `code-reviewer` (#315). Vitest 809/809, e2e 66/66, .NET 2,828/2,828. Started T-049.
+- 2026-12-06 T-049 (Items) done: list with type filter, shared Add/Edit form (full replacement, unit picker, empty-units sentence, refusal keeps input), detail with delete through the Dialog, hidden-direction lines on name and description; a .back flex spacing bug found in Edge and fixed (other back links checked clean). Approved by `code-reviewer`, no must-fix (#316). Vitest 837/837, e2e 68/68, .NET 2,828/2,828. Started T-050.
 
 ## Follow-ups to route
 
@@ -233,3 +234,5 @@ v1.2 phase 4: T-049 (Items), then `code-reviewer`.
 - owner (information, given 2026-12-05): from a UTC+09:00 machine, receipts recorded between local midnight and 09:00 default to a date the API refuses as later than UTC today (PRD row 85, accepted); US/Mexico users are unaffected. Raise as a question only if the owner wants it changed.
 - ux-designer or qa-engineer (design question, low priority): inside an edit field the browser obeys a direction character ("Milk"+U+202E+"gnp" draws as "Milkpng"); design 12.8 relies on the warning line under the field. Consider whether a stronger cue is wanted.
 - frontend-developer (later, src/components/useApiRead): a reload requested while a read is still running is ignored (shortcut: in UnitsScreen.tsx); fix in useApiRead when that file is next touched.
+- frontend-developer (T-050, same folder; from the T-049 review): add an axe pass on the Item detail with the delete dialog open in e2e/items.spec.ts (reviewer ran it by hand: clean); add a test for Edit item's failed-read state; note in #316 d that Edit item has no back link after a failed read.
+- frontend-developer or tech-lead (T-066): ItemsScreen repeats StockScreen's private type words, filter options and type check; make one shared helper.
