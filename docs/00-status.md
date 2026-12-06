@@ -41,7 +41,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-051 done, logo wired in; T-052 to T-066 to do) |
+| 4 | Build | in progress | code (T-035 to T-052 done, logo wired in; T-053 to T-066 to do) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: T-052 (new production order), then `code-reviewer`.
+v1.2 phase 4: T-053 (send materials; also the shared line table, #318), then `code-reviewer`.
 
 ## Log
 
@@ -158,6 +158,7 @@ v1.2 phase 4: T-052 (new production order), then `code-reviewer`.
 - 2026-12-06 T-049 (Items) done: list with type filter, shared Add/Edit form (full replacement, unit picker, empty-units sentence, refusal keeps input), detail with delete through the Dialog, hidden-direction lines on name and description; a .back flex spacing bug found in Edge and fixed (other back links checked clean). Approved by `code-reviewer`, no must-fix (#316). Vitest 837/837, e2e 68/68, .NET 2,828/2,828. Started T-050.
 - 2026-12-06 T-050 (Recipes) done: recipe panel on a finished product's detail (no request for Seller-only users), Edit recipe with Add line/Remove, refusals under the right line through stable keys, exact amounts; AC-58.6 proven through the API. Line table deferred to T-053 (#318). T-049 follow-ups done. Approved by `code-reviewer`, nits only (#317, #318). Vitest 857/857, e2e 72/72, .NET 2,828/2,828. Started T-051.
 - 2026-12-06 T-051 (production orders: list, detail, cancel) done: list with status filter, detail with facts, line blocks (Plan, Estimate, Sent, Result), Above tolerance and n/a, complementary orders, history; F-11 actions via canOpen on the route table; cancel dialog; src/api/productionOrders.ts holds every production-order call for T-052 to T-055. AC-40.5 examples A and B exact from the API's figures. Shared StatusBadge built in src/components (authorised, #320). Approved by `code-reviewer` after one fix round (#319, #320). Vitest 919/919, e2e 74/74, .NET 2,828/2,828. Started T-052.
+- 2026-12-06 T-052 (new production order) done: finished-product picker, exact ordered quantity, the screen's own checks, refusals word for word with input kept, no-products sentence; on success the detail opens replacing the form's history entry, with the banner. Approved by `code-reviewer`, one nit (#321). Vitest 935/935, e2e 76/76, .NET 2,828/2,828. Started T-053.
 
 ## Follow-ups to route
 
@@ -243,3 +244,5 @@ v1.2 phase 4: T-052 (new production order), then `code-reviewer`.
 - delivery manager (T-053 and T-054 briefs): their e2e specs must send an order, and only one order may be in production (AC-15.10) while Edge and Chrome run at the same time against one API; plan serial running or one browser project for that pair.
 - frontend-developer (T-056): import the ComplementaryOrder type from src/api/productionOrders.ts (#319 a) rather than declaring it again; use the shared StatusBadge.
 - ux-designer or owner of app.css (small): .line__name (an h3 on the order detail) renders at the browser default 18.72 px, above the 18 px h2; add font-size: inherit. At 768 px the 7-column orders list scrolls inside its frame (design 20.6 says it fits).
+- frontend-developer (next touch of NewProductionOrderScreen, nit): with no finished products, Enter in the lone quantity field shows "Finished product is required." about a hidden picker (nothing is sent); make submit a no-op while noProducts.
+- frontend-developer (next touch of src/app or src/styles): resizing a live page from 1280 to 360 px briefly shows the desktop menu fading over the content (~1.5 s); pages opened at 360 px are clean.
