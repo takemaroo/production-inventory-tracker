@@ -39,8 +39,12 @@ export const goBackText = 'Go back';
 
 // Design 12.5: the first field in the body gets focus when the dialog opens.
 const fieldSelector = 'input:not([type="hidden"]), select, textarea';
-// What Tab can reach inside a dialog: its fields, buttons and links (a dialog holds no other kind).
-const tabbableSelector = `${fieldSelector}, button, a[href]`;
+// What Tab can reach inside a dialog: its fields, buttons and links, and a table's scrolling frame, which has
+// tabindex="0" so the keyboard can scroll it (design 19; DataTable, LineTable). Without the frame here, a dialog whose
+// body holds a long table but no field (Send materials' quantities, T-053 review) let Tab and Shift+Tab cycle only Go
+// back and the confirm button, so the table could not be scrolled from the keyboard. Elements with tabindex="-1" (the
+// message area) stay out: script may focus them, Tab never does.
+const tabbableSelector = `${fieldSelector}, button, a[href], [tabindex="0"]`;
 
 /** The props of {@link Dialog}. */
 export interface DialogProps {

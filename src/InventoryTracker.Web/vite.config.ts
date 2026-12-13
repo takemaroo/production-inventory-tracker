@@ -41,6 +41,13 @@ export default defineConfig({
     // jsdom is a browser page simulated in Node, so component tests can render and click without a real browser.
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
+    // Run before every test file: Testing Library's waiting limit, raised once for the whole suite (src/testSetup.ts
+    // explains why; T-053 review, decision #325).
+    setupFiles: ['src/testSetup.ts'],
+    // Each test may run 20 seconds (Vitest's default is 5). It must stay above that 10-second wait limit: otherwise a
+    // findBy that never matches is cut off as "Test timed out in 5000ms", losing Testing Library's "Unable to find ..."
+    // message and its page dump (T-053 re-review, decision #325).
+    testTimeout: 20_000,
     restoreMocks: true,
     // Vitest gives every CSS file as empty text unless this pattern covers it, even when read with "?raw" (decision
     // #261 b). With it, the source guard (src/guards.test.ts) reads src/styles/app.css with its real text and checks it

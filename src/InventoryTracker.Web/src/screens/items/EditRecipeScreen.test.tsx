@@ -115,19 +115,30 @@ async function openRecipe(answers: Answers, heading = 'Recipe of Shredded cheese
   return view;
 }
 
-/** Every line's raw material picker, in screen order, once the raw materials are in (read-only before, design 12.9). */
+/**
+ * Every line's raw material picker, in screen order. Design 19, decision #323: in the line table each is named by its
+ * column heading plus its line, "Raw material Line 1".
+ */
+const rawMaterialPickers = () => screen.getAllByRole<HTMLInputElement>('combobox', { name: /^Raw material Line \d+$/ });
+
+/** The same, once the raw materials are in (read-only before, design 12.9). */
 async function pickers(): Promise<HTMLInputElement[]> {
-  const inputs = screen.getAllByRole<HTMLInputElement>('combobox', { name: 'Raw material' });
+  const inputs = rawMaterialPickers();
   await waitFor(() => expect(inputs.every((input) => !input.readOnly)).toBe(true));
   return inputs;
 }
 
-/** Every line's amount field, in screen order (labelled "Amount per Bag", design 16.29). */
-const amounts = () => screen.getAllByRole<HTMLInputElement>('textbox', { name: 'Amount per Bag' });
+/** Every line's amount field, in screen order, named "Amount per Bag Line 1" (design 16.29, 19). */
+const amounts = () => screen.getAllByRole<HTMLInputElement>('textbox', { name: /^Amount per Bag Line \d+$/ });
 
-/** The line groups' names, in screen order ("Line 1", ...). */
+/**
+ * The lines' names, in screen order ("Line 1", ...): the hidden name each line's inputs are labelled with after their
+ * column heading (the second id of the picker's `aria-labelledby`).
+ */
 const lineNames = () =>
-  screen.queryAllByRole('group', { name: /^Line \d+$/ }).map((group) => group.querySelector('legend')?.textContent);
+  screen
+    .queryAllByRole('combobox')
+    .map((input) => document.getElementById(input.getAttribute('aria-labelledby')?.split(' ')[1] ?? '')?.textContent);
 
 /** The recipes sent, as "PUT address body". */
 function puts(): string[] {
@@ -188,6 +199,32 @@ describe('Edit recipe (US-58, design 16.29)', () => {
     );
   });
 
+  // Design 16.29, 20.3, 20.6 and decision #323: the lines are a line table, "Raw material" (the picker column),
+  // "Amount per Bag" and Remove, one row per line, in a scrolling frame named by its caption. Design 19: "inputs in line
+  // tables are labelled by their column heading plus the row's ... line number", and the picker draws no label of its
+  // own (the heading is its visible label). The explicit table roles keep the headings tied to the cells when the phone
+  // layout shows each row as a block (architecture 18).
+  it('design 19, 20.3: draws the lines as a table, each input named by its column heading and its line', async () => {
+    await openRecipe({});
+    await pickers();
+
+    const frame = main().getByRole('region', { name: 'Lines of the recipe' });
+    const table = within(frame).getByRole('table', { name: 'Lines of the recipe' });
+    expect(within(table).getAllByRole('columnheader').map((heading) => heading.textContent)).toEqual([
+      'Raw material',
+      'Amount per Bag',
+      'Remove',
+    ]);
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    expect(within(table).getByRole('combobox', { name: 'Raw material Line 1' }).id).toBe('material-0');
+    expect(within(table).getByRole('combobox', { name: 'Raw material Line 2' }).id).toBe('material-1');
+    expect(within(table).getByRole('textbox', { name: 'Amount per Bag Line 2' }).id).toBe('amount-1');
+    expect(main().queryByText('Raw material', { selector: 'label' })).toBeNull();
+    // On a phone each cell shows its column heading above it (src/styles/app.css, `stack`).
+    const firstRowCells = within(within(table).getAllByRole('row')[1] as HTMLElement).getAllByRole('cell');
+    expect(firstRowCells.map((cell) => cell.getAttribute('data-label'))).toEqual(['Raw material', 'Amount per Bag', '']);
+  });
+
   // AC-58.3: "... or one empty line" (design 16.29: "a `404` starts the form with one empty line").
   it('AC-58.3: starts with one empty line when the product has no recipe', async () => {
     await openRecipe({ recipe: null });
@@ -216,7 +253,7 @@ describe('Edit recipe (US-58, design 16.29)', () => {
     const user = userEvent.setup();
 
     await user.click(button('Add line'));
-    const added = screen.getAllByRole<HTMLInputElement>('combobox', { name: 'Raw material' })[2];
+    const added = rawMaterialPickers()[2];
     expect(document.activeElement).toBe(added);
     await user.type(added as HTMLInputElement, 'Annatto{Enter}');
     expect(document.getElementById('amount-2-unit')?.textContent).toBe('kg');
@@ -328,7 +365,7 @@ describe('Edit recipe (US-58, design 16.29)', () => {
       null,
       'Amount per unit can have at most 6 decimal places.',
     ]);
-    expect(screen.getAllByRole<HTMLInputElement>('combobox', { name: 'Raw material' }).map((i) => i.value)).toEqual([
+    expect(rawMaterialPickers().map((i) => i.value)).toEqual([
       'Cheese',
       'Cheese',
       'Annatto',

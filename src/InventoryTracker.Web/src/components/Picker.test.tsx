@@ -451,6 +451,64 @@ describe('Picker (F-13, design 12.9)', () => {
   });
 });
 
+describe('Picker in a line table (design 19, 20.3; decision #323)', () => {
+  // Design 19: "inputs in line tables are labelled by their column heading plus the row's material or line number".
+  // With `labelledBy` the picker draws no label of its own; the input and its option list are named by the given
+  // elements, here a column heading and a hidden "Line 2", and everything else works as in a form field.
+  it('is named by the given elements, draws no label, and still chooses by keyboard', async () => {
+    function InTable() {
+      const source = useApiRead(stableLoad);
+      const [value, setValue] = useState<PickerValue<PickerRecord>>(emptyPick);
+      return (
+        <table>
+          <thead>
+            <tr>
+              <th id="col-material">Raw material</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <Picker
+                  id="material-1"
+                  labelledBy="col-material line-1-name"
+                  source={source}
+                  pluralNoun="raw materials"
+                  emptyText="none"
+                  value={value}
+                  onChange={setValue}
+                />
+                <span id="line-1-name">Line 2</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      );
+    }
+    render(<InTable />);
+    const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Raw material Line 2' });
+    expect(input.getAttribute('aria-labelledby')).toBe('col-material line-1-name');
+    expect(document.querySelector('label')).toBeNull();
+    await waitFor(() => expect(input.readOnly).toBe(false));
+
+    const user = userEvent.setup();
+    await user.click(input);
+    expect(screen.getByRole('listbox', { name: 'Raw material Line 2' })).toBeTruthy();
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(input.value).toBe('Potato starch');
+    expect(description(input)).toEqual([`(#4) ${dot} kg`]);
+  });
+
+  // Existing callers are unchanged: with `label`, the visible label names the input and the list, as before.
+  it('keeps the visible label when no labelledBy is given', async () => {
+    const input = await drawPicker();
+    expect(input.getAttribute('aria-labelledby')).toBeNull();
+    expect(screen.getByText('Raw material', { selector: 'label' }).getAttribute('for')).toBe('itemId');
+    await userEvent.setup().click(input);
+    expect(screen.getByRole('listbox').getAttribute('aria-labelledby')).toBe('itemId-label');
+  });
+});
+
 /**
  * Writes a line to the output of the test run itself. Vitest runs tests in Node.js, where `process.stdout` is that
  * output; the front end's TypeScript settings know only the browser, so `process` is reached through `globalThis`.

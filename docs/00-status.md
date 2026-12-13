@@ -41,7 +41,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-052 done, logo wired in; T-053 to T-066 to do) |
+| 4 | Build | in progress | code (T-035 to T-053 done, logo wired in; T-054 to T-066 to do) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: T-053 (send materials; also the shared line table, #318), then `code-reviewer`.
+v1.2 phase 4: T-054 (complete an order; uses LineTable and the serial order-sending e2e projects), then `code-reviewer`.
 
 ## Log
 
@@ -159,6 +159,7 @@ v1.2 phase 4: T-053 (send materials; also the shared line table, #318), then `co
 - 2026-12-06 T-050 (Recipes) done: recipe panel on a finished product's detail (no request for Seller-only users), Edit recipe with Add line/Remove, refusals under the right line through stable keys, exact amounts; AC-58.6 proven through the API. Line table deferred to T-053 (#318). T-049 follow-ups done. Approved by `code-reviewer`, nits only (#317, #318). Vitest 857/857, e2e 72/72, .NET 2,828/2,828. Started T-051.
 - 2026-12-06 T-051 (production orders: list, detail, cancel) done: list with status filter, detail with facts, line blocks (Plan, Estimate, Sent, Result), Above tolerance and n/a, complementary orders, history; F-11 actions via canOpen on the route table; cancel dialog; src/api/productionOrders.ts holds every production-order call for T-052 to T-055. AC-40.5 examples A and B exact from the API's figures. Shared StatusBadge built in src/components (authorised, #320). Approved by `code-reviewer` after one fix round (#319, #320). Vitest 919/919, e2e 74/74, .NET 2,828/2,828. Started T-052.
 - 2026-12-06 T-052 (new production order) done: finished-product picker, exact ordered quantity, the screen's own checks, refusals word for word with input kept, no-products sentence; on success the detail opens replacing the form's history entry, with the banner. Approved by `code-reviewer`, one nit (#321). Vitest 935/935, e2e 76/76, .NET 2,828/2,828. Started T-053.
+- 2026-12-13 T-053 (send materials) done: line form with live Warehouse stock (5 stock requests for 500 lines), every row required, confirm dialog listing quantities, refusals under rows, See pending returns, #214 wrong-status message; 500 lines sent as typed. Authorised shared changes: Picker labelledBy and anchor-positioned picker lists in tables (#323), shared LineTable, Dialog Tab trap reaches scroll frames, suite-wide Testing Library wait 10 s with testTimeout 20 s (#325); Edit recipe moved to the line table; order-sending e2e specs run serially in their own projects with cleanup (#324). Approved by `code-reviewer` after one fix round (#322-#325). Vitest 960/960, e2e 78/78, .NET 2,828/2,828. Started T-054.
 
 ## Follow-ups to route
 
@@ -238,11 +239,10 @@ v1.2 phase 4: T-053 (send materials; also the shared line table, #318), then `co
 - ux-designer or qa-engineer (design question, low priority): inside an edit field the browser obeys a direction character ("Milk"+U+202E+"gnp" draws as "Milkpng"); design 12.8 relies on the warning line under the field. Consider whether a stronger cue is wanted.
 - frontend-developer (later, src/components/useApiRead): a reload requested while a read is still running is ignored (shortcut: in UnitsScreen.tsx); fix in useApiRead when that file is next touched.
 - frontend-developer or tech-lead (T-066): ItemsScreen repeats StockScreen's private type words, filter options and type check; make one shared helper.
-- frontend-developer (T-053, decision #318): add Picker labelledBy (no visible label) and a stylesheet rule so an open picker list escapes a line table's frame; build Send materials' lines as the design 20.3 table; switch Edit recipe (RecipeForm.tsx) to the same table; T-062 reuses it.
 - frontend-developer (T-066 or next touch of screens/items, nits from the T-050 review): test that the item detail's Refresh stays busy while the recipe reloads; optionally test lines added during an in-flight recipe save.
 - frontend-developer (T-053 or T-066): src/api/http.ts fieldErrors comment says the position map is used by every form but one; RecipeForm is a second caller using it for stable keys. Update the comment.
-- delivery manager (T-053 and T-054 briefs): their e2e specs must send an order, and only one order may be in production (AC-15.10) while Edge and Chrome run at the same time against one API; plan serial running or one browser project for that pair.
 - frontend-developer (T-056): import the ComplementaryOrder type from src/api/productionOrders.ts (#319 a) rather than declaring it again; use the shared StatusBadge.
 - ux-designer or owner of app.css (small): .line__name (an h3 on the order detail) renders at the browser default 18.72 px, above the 18 px h2; add font-size: inherit. At 768 px the 7-column orders list scrolls inside its frame (design 20.6 says it fits).
 - frontend-developer (next touch of NewProductionOrderScreen, nit): with no finished products, Enter in the lone quantity field shows "Finished product is required." about a hidden picker (nothing is sent); make submit a no-op while noProducts.
 - frontend-developer (next touch of src/app or src/styles): resizing a live page from 1280 to 360 px briefly shows the desktop menu fading over the content (~1.5 s); pages opened at 360 px are clean.
+- tech-lead (later, #224 Later item): a 500-line production send takes about 9.3 s inside the API holding the write lock (architecture risk 19 c); batching sends and completions like T-035 did for shipments.

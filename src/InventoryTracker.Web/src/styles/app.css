@@ -248,6 +248,26 @@ select.input { padding-right: var(--s-6); }
 .option .t { min-width: 0; }                 /* a long name wraps inside the option */
 .option .num { flex: none; }                 /* the id never shrinks */
 .option:hover, .option[aria-selected="true"] { background: var(--action-tint); }
+/* T-053, decision #323 (design 12.9, 20.3): a picker in a line table. The table's frame (.table-wrap) scrolls sideways
+   with "overflow-x: auto", and CSS then treats its "overflow-y" as auto too (a box cannot clip one axis and let the
+   other spill out), so an open list hanging below the field would be cut off at the frame's bottom edge; with one
+   line, nearly all of it. So inside a frame the open list is "position: fixed", which places it against the browser
+   window instead of any box on the page, so no frame can clip it. "CSS anchor positioning" then keeps it under its
+   field: the picker box is named as an anchor ("anchor-name"); "anchor-scope" makes that name mean the nearest
+   picker only, as every picker uses the same name; the list's top is the anchor's bottom edge plus the usual 4 px,
+   its left edge the anchor's left edge, and its width the anchor's width (design 12.9: exactly as wide as its field).
+   The browser moves it with the field when the page or the frame scrolls. "flip-block" opens it above the field
+   when there is no room below in the window, because a fixed list cannot be reached by scrolling the page down.
+   "anchors-visible" hides it if its field is scrolled out of the frame's view. The supported browsers (current Edge
+   and Chrome, PRD row 74) have all of this; a browser without anchor-scope skips the block and keeps the plain list.
+   Proven in e2e/recipes.spec.ts (the open list in Edit recipe's table is on top and reaches below the frame). */
+td > .field { margin-bottom: 0; }           /* a picker in a table cell: the row's padding spaces it, not the field's */
+@supports (anchor-scope: --picker) {
+  .table-wrap .picker { anchor-name: --picker; anchor-scope: --picker; }
+  .table-wrap .picker__list { position: fixed; position-anchor: --picker; top: anchor(bottom); left: anchor(left); right: auto;
+                              width: anchor-size(width); margin-top: var(--s-1); position-try-fallbacks: flip-block;
+                              position-visibility: anchors-visible; }
+}
 
 /* Filters */
 .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-4); padding: var(--s-4); margin-bottom: var(--s-4);

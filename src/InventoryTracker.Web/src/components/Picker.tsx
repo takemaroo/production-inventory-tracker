@@ -106,15 +106,38 @@ export function checkPicked<R extends PickerRecord, F extends string>(
   return { ok: false, problem: { field, message: value.text.trim() === '' ? requiredMessage : unchosenMessage } };
 }
 
-/** The props of {@link Picker}. */
-export interface PickerProps<R extends PickerRecord> {
+/**
+ * How a picker is named: by its own visible label (a form field, design 16, 18.7), or, in a line table, by elements
+ * already on the page (design 19, 20.3; decision #323). Exactly one of the two is given. A "union" type says so:
+ * TypeScript accepts props that match either side, and `?: undefined` on the other name makes giving both an error.
+ */
+export type PickerNaming =
+  | {
+      /** The visible label (design 16, 18.7), for example "Raw material". */
+      readonly label: string;
+      readonly labelledBy?: undefined;
+    }
+  | {
+      /**
+       * Design 19, 20.3: in a line table, the ids (separated by spaces) of the elements that name the input, for
+       * example its column heading and a hidden "Line 1" in its row, so a screen reader hears "Raw material Line 1".
+       * The picker then draws no label of its own: the column heading is the visible label (and the phone layout
+       * shows it above the cell). The option list is named the same way.
+       */
+      readonly labelledBy: string;
+      readonly label?: undefined;
+    };
+
+/** The props of {@link Picker}: what it shows and holds ({@link PickerFieldProps}) and how it is named. */
+export type PickerProps<R extends PickerRecord> = PickerFieldProps<R> & PickerNaming;
+
+/** The props of {@link Picker} other than its name ({@link PickerNaming}). */
+export interface PickerFieldProps<R extends PickerRecord> {
   /**
    * The input's `id` and `name`: the API's field name (`itemId`, `customerId`, `unitId`), so a refusal's `errors` key
    * and the field match (design 12.4). Unique on the page; the picker's other ids are built from it.
    */
   readonly id: string;
-  /** The visible label (design 16, 18.7), for example "Raw material". */
-  readonly label: string;
   /** The line under the field, for example "Active customers only. Type part of the name or the id." (design 18.7). */
   readonly hint?: string;
   /** The records, read with `useApiRead` and every page of the list (design 12.9); kept for the life of the screen. */
@@ -168,6 +191,7 @@ export interface PickerProps<R extends PickerRecord> {
 export function Picker<R extends PickerRecord>({
   id,
   label,
+  labelledBy,
   hint,
   source,
   pluralNoun,
@@ -314,9 +338,12 @@ export function Picker<R extends PickerRecord>({
 
   return (
     <div className="field">
-      <label className="label" id={labelId} htmlFor={id}>
-        {label}
-      </label>
+      {/* Decision #323: with `labelledBy` (a line table) the elements it names are the label, so none is drawn here. */}
+      {labelledBy === undefined ? (
+        <label className="label" id={labelId} htmlFor={id}>
+          {label}
+        </label>
+      ) : null}
       <div className="picker">
         {/* Design 17.5: the field box draws the focus ring and the error border around the input and the suffix. */}
         <div className={invalid ? 'picker__field is-invalid' : 'picker__field'}>
@@ -325,6 +352,9 @@ export function Picker<R extends PickerRecord>({
             name={id}
             type="text"
             role="combobox"
+            // Decision #323: in a line table, named by the given elements (a column heading and the row); otherwise by
+            // the <label> above, through its `htmlFor`.
+            aria-labelledby={labelledBy}
             aria-expanded={listShown}
             aria-controls={listShown ? listId : undefined}
             aria-autocomplete="list"
@@ -362,7 +392,7 @@ export function Picker<R extends PickerRecord>({
                 : countText(matches.length, { singular: 'match', plural: 'matches' })}
             </p>
             {listShown ? (
-              <ul id={listId} role="listbox" aria-labelledby={labelId} onClick={chooseClicked}>
+              <ul id={listId} role="listbox" aria-labelledby={labelledBy ?? labelId} onClick={chooseClicked}>
                 {matches.map((record, index) => (
                   // The record's id is a stable key: React keeps each option's element while the list narrows.
                   <PickerOption

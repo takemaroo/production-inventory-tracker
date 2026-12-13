@@ -7,11 +7,14 @@
  * order (`PUT /items/{id}/recipe`, which replaces the whole recipe); on success the item's detail opens with "Saved the
  * recipe of Shredded cheese 1 kg bag (#7).".
  *
- * **Each line is a block, at every width** (decision #317). Design 20.3 asks for a table on desktop and tablet and a
- * block per line on a phone. The table cannot be built well from the shared parts as they are: the picker always draws
- * its own visible label, where the table wants the column heading to label it, and the table's scrolling frame
- * (`.table-wrap`, `overflow-x: auto`) would clip the picker's open list. Both are in closed shared code
- * (src/components/, src/styles/), so the design's phone layout is used at every width; it needs no change there.
+ * **The lines are a line table** (design 20.3, 20.6; decisions #318, #323, #325), the shared `LineTable`
+ * (src/components/LineTable.tsx), which draws the frame and the headings while this form draws the rows: a table on
+ * desktop and tablet, with the
+ * columns "Raw material", "Amount per Bag" and Remove, and one block per line on a phone (the stylesheet's `stack`
+ * class, as every table). Each input is named by its column heading plus the line, "Raw material Line 1" (design 19):
+ * the picker through its `labelledBy` prop, the amount through `aria-labelledby`. The picker's open list floats above
+ * the table's scrolling frame instead of being cut off by it (src/styles/app.css, decision #323). T-050 first drew
+ * each line as a block at every width (decision #317 a), because those two shared pieces did not exist yet.
  */
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -20,7 +23,7 @@ import type { ApiNumber } from '../../api/json';
 import { saveRecipe, type Recipe, type RecipeLineRequest } from '../../api/recipes';
 import { handFlashBanner } from '../../components/Banner';
 import { BusyButton } from '../../components/BusyButton';
-import { Field, FieldError } from '../../components/Field';
+import { FieldError } from '../../components/Field';
 import {
   checkDecimal,
   checksProblem,
@@ -28,9 +31,10 @@ import {
   type FieldMessage,
   type FormProblem,
 } from '../../components/formChecks';
+import { LineTable, type LineTableColumn } from '../../components/LineTable';
 import { MessageArea } from '../../components/MessageArea';
 import { chooseFromListText, emptyPick, Picker, type PickerRecord, type PickerValue } from '../../components/Picker';
-import { NameWithId } from '../../components/SafeText';
+import { NameWithId, SafeText } from '../../components/SafeText';
 import { useApiRead } from '../../components/useApiRead';
 import { useSubmit } from '../../components/useSubmit';
 import { showDirectionCharacters } from '../../format/direction';
@@ -59,7 +63,7 @@ export const noLinesText = 'A recipe needs at least one line.';
 /** Design 16.29, 18.4: the sentence when there are no raw materials at all; no button is shown then. */
 export const noRawMaterialsText = 'No raw materials yet. Add one on the Items screen.';
 
-/** The mockups' words for a line, "Line 1", in its group heading and in "Remove line 1" (new-sales-order.html). */
+/** The mockups' words for a line, "Line 1", in its inputs' names and in "Remove line 1" (new-sales-order.html). */
 function lineName(position: number): string {
   return `Line ${position + 1}`;
 }
@@ -86,6 +90,33 @@ function amountField(key: number): string {
 
 /** The field name for messages about the lines as a whole ("A recipe needs at least one line."). */
 const linesField = 'lines';
+
+/**
+ * Design 19, 20.3: the ids of the line table's column headings and of each line's hidden name ("Line 1"), which name
+ * the inputs together: "Raw material Line 1", "Amount per Bag Line 1". One table per screen, so fixed ids are unique.
+ */
+const materialColumnId = 'recipe-col-material';
+const amountColumnId = 'recipe-col-amount';
+function lineNameId(key: number): string {
+  return `line-${key}-name`;
+}
+
+/** Design 17.5: the line table's caption (visually hidden; the screen's title already says whose recipe it is). */
+export const recipeLinesCaption = 'Lines of the recipe';
+
+/**
+ * Design 16.29, 20.3, 20.6: the three columns of the shared line table (src/components/LineTable.tsx): "Raw material",
+ * the picker column, which takes the spare width; "Amount per Bag", from the finished product's unit; and Remove, whose
+ * heading is read but not shown, because its buttons name themselves ("Remove line 1"). The first two have the ids
+ * their inputs are named by.
+ */
+function recipeColumns(amountLabel: string): readonly LineTableColumn[] {
+  return [
+    { key: 'material', header: rawMaterialColumnHeader, id: materialColumnId, picker: true },
+    { key: 'amount', header: amountLabel, id: amountColumnId },
+    { key: 'remove', header: removeButtonText, hiddenHeader: true },
+  ];
+}
 
 /**
  * AC-58.3: the current lines, in the stored order, each with its material chosen (its id, name and unit come with the
@@ -242,7 +273,8 @@ export function RecipeForm({ item, recipe }: RecipeFormProps) {
 
   return (
     // noValidate: the browser's own check bubbles are off; the design's checks and texts are used instead.
-    <form className="form" noValidate onSubmit={submit.onSubmit}>
+    // Design 12.9, 20.3: `form--lines`, the form with a line table, up to 880 px wide, so the picker column has room.
+    <form className="form form--lines" noValidate onSubmit={submit.onSubmit}>
       {/* Design 12.4: the message area at the top of the form that sent the request. */}
       <MessageArea problem={problem} />
       <p className="note lead-text">{replacesWholeRecipeText}</p>
@@ -250,61 +282,92 @@ export function RecipeForm({ item, recipe }: RecipeFormProps) {
         <p>{noRawMaterialsText}</p>
       ) : (
         <>
-          {lines.map((line, position) => (
-            /*
-              Design 20.3, 19: one block per line. A fieldset groups the line's fields under its legend, so a screen
-              reader says "Line 1, group" and then "Raw material, combobox": each input is labelled by its own label
-              plus the line number, as design 19 asks of line inputs. The divider between lines (`line`, the order
-              line blocks' rule) is on a wrapper, not on the fieldset: a fieldset draws its legend inside its own top
-              border, so line 1 and the others would be spaced differently.
-            */
-            <div className="line" key={line.key}>
-              <fieldset>
-                <legend className="line__head label">{lineName(position)}</legend>
-                {/* <PickerRecord>: the chosen record is a raw material from the list or a line of the stored recipe
-                    (id, name and unit), so the picker works on that common shape rather than the full Item. */}
-                <Picker<PickerRecord>
-                  id={`material-${line.key}`}
-                  label={rawMaterialColumnHeader}
-                  source={rawMaterials}
-                  pluralNoun="raw materials"
-                  emptyText={noRawMaterialsText}
-                  value={line.material}
-                  onChange={(material) => changeLine(line.key, { material })}
-                  errors={problem?.fields[materialField(line.key)]}
-                  // A line just added takes focus in its picker, so the keyboard user carries on there. React calls a
-                  // ref function with the element once it is on the page.
-                  ref={(input) => {
-                    if (input !== null && focusLineKey.current === line.key) {
-                      focusLineKey.current = null;
-                      input.focus();
-                    }
-                  }}
-                />
-                <Field
-                  id={`amount-${line.key}`}
-                  label={amountLabel}
-                  // AC-58.3: the material's unit beside the amount; blank until a material is chosen.
-                  unit={line.material.chosen?.unit ?? ''}
-                  inputMode="decimal"
-                  value={line.amount}
-                  onChange={(amount) => changeLine(line.key, { amount })}
-                  errors={problem?.fields[amountField(line.key)]}
-                />
-                <div>
-                  <button
-                    className="btn btn--secondary"
-                    type="button"
-                    // The mockup's name for it (new-sales-order.html), so each Remove says which line it removes.
-                    aria-label={`${removeButtonText} ${lineName(position).toLowerCase()}`}
-                    onClick={() => removeLine(line.key)}
-                  >
-                    {removeButtonText}
-                  </button>
-                </div>
-              </fieldset>
-            </div>
-          ))}
+          {/* Design 17.5: no empty table; with every line removed only Add line shows (and Save's check says why). */}
+          {lines.length > 0 ? (
+            <LineTable caption={recipeLinesCaption} columns={recipeColumns(amountLabel)}>
+              {lines.map((line, position) => {
+                const amountErrors = problem?.fields[amountField(line.key)];
+                const amountInvalid = amountErrors !== undefined && amountErrors.length > 0;
+                const unit = line.material.chosen?.unit ?? '';
+                return (
+                  // Design 20.3: one row per line on desktop and tablet, one block per line on a phone. `role` and
+                  // `data-label` as in DataTable (src/components/DataTable.tsx): the explicit roles keep the table's
+                  // meaning when the phone layout changes how it is displayed, and the label is drawn above each cell.
+                  <tr role="row" key={line.key}>
+                    <td role="cell" className="wide" data-label={rawMaterialColumnHeader}>
+                      {/* <PickerRecord>: the chosen record is a raw material from the list or a line of the stored
+                          recipe (id, name and unit), so the picker works on that common shape rather than the Item. */}
+                      <Picker<PickerRecord>
+                        id={`material-${line.key}`}
+                        // Design 19: "Raw material Line 1", the column heading plus the line (decision #323).
+                        labelledBy={`${materialColumnId} ${lineNameId(line.key)}`}
+                        source={rawMaterials}
+                        pluralNoun="raw materials"
+                        emptyText={noRawMaterialsText}
+                        value={line.material}
+                        onChange={(material) => changeLine(line.key, { material })}
+                        errors={problem?.fields[materialField(line.key)]}
+                        // A line just added takes focus in its picker, so the keyboard user carries on there. React
+                        // calls a ref function with the element once it is on the page.
+                        ref={(input) => {
+                          if (input !== null && focusLineKey.current === line.key) {
+                            focusLineKey.current = null;
+                            input.focus();
+                          }
+                        }}
+                      />
+                      {/* The mockups' hidden line name (new-sales-order.html), read as part of each input's name. */}
+                      <span className="vh" id={lineNameId(line.key)}>
+                        {lineName(position)}
+                      </span>
+                    </td>
+                    <td role="cell" data-label={amountLabel}>
+                      {/*
+                        The amount, as `Field` draws a quantity (design 12.4, 17.5), but named by its column heading
+                        plus the line instead of a label of its own (design 19). It is described by its error, then
+                        the unit, so a screen reader reads "Amount per Bag Line 1", then "Error: ...", then "kg".
+                      */}
+                      <div className="with-unit">
+                        <input
+                          className="input input--qty"
+                          id={`amount-${line.key}`}
+                          name={`amount-${line.key}`}
+                          type="text"
+                          inputMode="decimal"
+                          autoComplete="off"
+                          aria-labelledby={`${amountColumnId} ${lineNameId(line.key)}`}
+                          aria-invalid={amountInvalid ? true : undefined}
+                          aria-describedby={describedBy(
+                            amountInvalid ? `amount-${line.key}-error` : null,
+                            unit !== '' ? `amount-${line.key}-unit` : null,
+                          )}
+                          value={line.amount}
+                          onChange={(event) => changeLine(line.key, { amount: event.target.value })}
+                        />
+                        {/* AC-58.3: the material's unit beside the amount; blank until a material is chosen. */}
+                        <span className="unit" id={`amount-${line.key}-unit`}>
+                          {unit !== '' ? <SafeText text={unit} /> : null}
+                        </span>
+                      </div>
+                      {amountInvalid ? <FieldError id={`amount-${line.key}-error`} messages={amountErrors} /> : null}
+                    </td>
+                    {/* The mockup's Remove cell: no label of its own on a phone, where it ends the block (design 20.3). */}
+                    <td role="cell" className="n" data-label="">
+                      <button
+                        className="btn btn--secondary"
+                        type="button"
+                        // The mockup's name for it (new-sales-order.html), so each Remove says which line it removes.
+                        aria-label={`${removeButtonText} ${lineName(position).toLowerCase()}`}
+                        onClick={() => removeLine(line.key)}
+                      >
+                        {removeButtonText}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </LineTable>
+          ) : null}
           <div className="form-actions">
             <button className="btn btn--secondary" type="button" ref={addLineButton} onClick={addLine}>
               {addLineButtonText}
@@ -328,4 +391,10 @@ export function RecipeForm({ item, recipe }: RecipeFormProps) {
 /** Design 16.29, 12.9: every raw material (all pages), the only items a recipe line may name (AC-08.2). */
 function readRawMaterials() {
   return readAllItems('RawMaterial');
+}
+
+/** An `aria-describedby` value from the ids that apply (null for one that does not), or undefined when none does. */
+function describedBy(...ids: readonly (string | null)[]): string | undefined {
+  const present = ids.filter((id) => id !== null);
+  return present.length > 0 ? present.join(' ') : undefined;
 }

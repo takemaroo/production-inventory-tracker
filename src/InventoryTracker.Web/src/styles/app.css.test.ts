@@ -134,6 +134,43 @@ describe('PRD section 18 (axe scrollable-region-focusable): the picker list scro
   });
 });
 
+describe('design 12.9, 20.3: an open picker list in a line table is not clipped by the table frame (decision #323)', () => {
+  const anchored = blocks('@supports (anchor-scope: --picker) {');
+
+  // Decision #323: the frame scrolls sideways (overflow-x: auto), which makes it clip vertically too, so inside a frame
+  // the list is placed against the window (position: fixed), anchored to its own picker (the name scoped to the
+  // nearest picker, as every picker uses it), under the field, as wide as the field, flipped above when the window has
+  // no room below. Seen working in Edge and Chrome by e2e/recipes.spec.ts.
+  it('anchors the open list to its own picker, outside the frame, as wide as the field', () => {
+    expect(anchored).toContain('.table-wrap .picker { anchor-name: --picker; anchor-scope: --picker; }');
+    const list = /\.table-wrap \.picker__list \{([^}]*)\}/.exec(anchored)?.[1] ?? '';
+    expect(list).toContain('position: fixed;');
+    expect(list).toContain('position-anchor: --picker;');
+    expect(list).toContain('top: anchor(bottom);');
+    expect(list).toContain('left: anchor(left);');
+    expect(list).toContain('right: auto;');
+    expect(list).toContain('width: anchor-size(width);');
+    expect(list).toContain('margin-top: var(--s-1);');
+    expect(list).toContain('position-try-fallbacks: flip-block;');
+  });
+
+  // Only inside a table frame: a picker in a form field keeps the plain list under it (position: absolute), and the
+  // frame itself keeps scrolling, so a wide table still scrolls inside its frame (F-15, decision #276).
+  it('leaves pickers outside a table, and the frame itself, as they were', () => {
+    // Comments explain the anchoring in words, so only the rules are searched.
+    const rules = outside('@supports (anchor-scope: --picker) {').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(rules).toMatch(/\n\.picker__list \{ position: absolute;/);
+    expect(rules).not.toMatch(/anchor/);
+    expect(rules).toMatch(/\.table-wrap \{ position: relative;[^}]*overflow-x: auto; \}/);
+    expect(anchored).not.toMatch(/\.table-wrap \{|overflow/);
+  });
+
+  // A picker in a table cell has no field margin of its own; the row's padding spaces it.
+  it('drops the field margin of a picker in a table cell', () => {
+    expect(stylesheet).toContain('td > .field { margin-bottom: 0; }');
+  });
+});
+
 describe('decisions #278 and #296: the mark is the logo image, not a drawing in CSS', () => {
   // Design 17.1 and brand 4.4: "no gradients anywhere", the logo included. The old mark was three linear-gradient
   // lines on a green tile; the logo task removed it, and this keeps any gradient from coming back.

@@ -8,7 +8,9 @@
  * (decision #303). The run has two
  * workers for every spec (decision #311), so the checks are kept cheap: one accessibility pass at the four sizes, on
  * Edit recipe, and one at phone and desktop size, on the item detail with its recipe panel and the delete dialog open
- * (the T-049 review's follow-up).
+ * (the T-049 review's follow-up). Since T-053 Edit recipe's lines are a line table, and the first test also proves at
+ * phone and desktop size that the picker's open list is drawn over the table's scrolling frame, not cut off by it
+ * (decision #323).
  */
 import { randomBytes } from 'node:crypto';
 import type { APIRequestContext, Page } from '@playwright/test';
@@ -106,6 +108,44 @@ async function chooseMaterial(page: Page, line: number, name: string): Promise<v
   await expect(picker).toHaveValue(name);
 }
 
+/**
+ * Decision #323 (T-053): the open picker list in Edit recipe's line table is not cut off by the table's scrolling frame
+ * (`.table-wrap`, whose `overflow-x: auto` clips vertically too). With one line the list reaches well past the frame's
+ * edge: below it, or above it when the window has no room below (the stylesheet's `flip-block`). It must still be what
+ * the browser finds near its far end: `document.elementFromPoint` returns the element drawn on top at a point, so a
+ * clipped list would give the page behind it instead. Also checked: the list sits 4 px from its field and is exactly
+ * as wide (design 12.9).
+ */
+async function expectOpenListOnTop(page: Page, sizeName: string): Promise<void> {
+  const found = await page.evaluate(() => {
+    const frame = document.querySelector('.table-wrap')?.getBoundingClientRect();
+    const field = document.querySelector('.table-wrap .picker__field')?.getBoundingClientRect();
+    const list = document.querySelector('.table-wrap .picker__list')?.getBoundingClientRect();
+    const listbox = document.querySelector('.table-wrap [role="listbox"]');
+    if (frame === undefined || field === undefined || list === undefined || listbox === null) {
+      return null;
+    }
+    const opensBelow = list.top >= field.bottom;
+    // A point 8 px inside the list's far edge, in the middle, and what the browser draws there.
+    const farY = opensBelow ? list.bottom - 8 : list.top + 8;
+    const hit = document.elementFromPoint(list.left + list.width / 2, farY);
+    return {
+      opensBelow,
+      outsideFrame: opensBelow ? list.bottom - frame.bottom : frame.top - list.top,
+      gapToField: opensBelow ? list.top - field.bottom : field.top - list.bottom,
+      widthDifference: Math.abs(list.width - field.width),
+      leftDifference: Math.abs(list.left - field.left),
+      hitInList: hit !== null && listbox.parentElement?.contains(hit) === true,
+    };
+  });
+  expect(found, `${sizeName}: the open list`).not.toBeNull();
+  expect(found?.outsideFrame, `${sizeName}: the list reaches past the table frame`).toBeGreaterThan(40);
+  expect(found?.hitInList, `${sizeName}: the list is drawn on top there, not clipped`).toBe(true);
+  expect(found?.gapToField, `${sizeName}: 4 px from its field`).toBeCloseTo(4, 0);
+  expect(found?.widthDifference, `${sizeName}: as wide as its field`).toBeLessThan(1);
+  expect(found?.leftDifference, `${sizeName}: aligned with its field`).toBeLessThan(1);
+}
+
 /** The recipe panel's table rows as "material | amount" (design 16.28), the heading row left out. */
 async function recipeRows(page: Page): Promise<string[]> {
   const rows = page.getByRole('region', { name: 'Recipe', exact: true }).getByRole('table').getByRole('row');
@@ -143,6 +183,24 @@ test.describe('Recipes (US-58, design 16.28 and 16.29)', () => {
     // Design 16.28, 16.29: "no recipe" is the API's 404, read by the detail and again by Edit recipe; the browser
     // writes its own console line for each (decision #303).
     await browserChecks.expectRefusalLogged(`/api/v1/items/${product.id}/recipe`, 404, 2);
+
+    // Decision #323 (T-053): the lines are a table; the picker's open list floats over the table's frame instead of
+    // being cut off by it, at desktop and phone width, and an option chosen with the mouse fills the line.
+    const firstPicker = page.getByRole('combobox', { name: 'Raw material Line 1' });
+    await expect(firstPicker).toBeEditable();
+    for (const size of phoneAndDesktop) {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await firstPicker.press('ArrowDown');
+      await expect(page.getByRole('listbox', { name: 'Raw material Line 1' })).toBeVisible();
+      await expectOpenListOnTop(page, size.name);
+      await firstPicker.press('Escape');
+    }
+    await firstPicker.press('ArrowDown');
+    await page.getByRole('listbox', { name: 'Raw material Line 1' }).getByRole('option', { name: cheese.name }).click();
+    await expect(firstPicker).toHaveValue(cheese.name);
+    // Emptied again for the check below; typing opens the list, and Tab closes it (it would cover Save recipe).
+    await firstPicker.fill('');
+    await firstPicker.press('Tab');
 
     // AC-58.4: the one empty line is refused on the screen; nothing is sent.
     const save = page.getByRole('main').getByRole('button', { name: 'Save recipe' });

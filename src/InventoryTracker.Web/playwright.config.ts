@@ -14,8 +14,9 @@
  * the packages have no install script, and browsers come only from the separate `playwright install` command, which
  * nothing here runs.
  *
- * **Projects.** A project is one complete pass over every test with its own settings. There are two: `edge` (the
- * browser PRD section 18 names first) and `chrome`. Each test runs once in each.
+ * **Projects.** A project is one pass over a set of tests with its own settings. There are two browsers: Edge (the
+ * browser PRD section 18 names first) and Chrome, and each test runs once in each. The specs that send an order have a
+ * pair of projects of their own, so no two of them ever run at the same time (decision #324, `orderSendingSpecs`).
  *
  * **webServer.** Before the first test, Playwright runs a command that starts a server, waits until a check address
  * answers, and stops the server after the last test. Here that server is the Release build of the API, serving the
@@ -31,6 +32,23 @@ const run = await prepareTestRun();
 
 // GitHub Actions sets CI=true on its runners.
 const onCi = process.env.CI === 'true';
+
+/**
+ * The specs that put an order in production (decision #324). Only one production order may be InProduction at a time
+ * (AC-15.10), and every test of a run shares one database, so two of these running at the same moment would refuse each
+ * other's send ("Order #N is in production. ..."). They are therefore kept out of the `edge` and `chrome` projects and
+ * run in two projects of their own, below, each with one worker, Chrome's starting only after Edge's has finished: at
+ * most one of them runs at any moment in the whole run. Each such spec also ends with no order in production, sent or
+ * not, through `cancelOrdersInProduction` (e2e/support/ordersInProduction.ts), so the next one can send.
+ *
+ * To add a spec that sends (T-054's complete-order.spec.ts, say): add its file name here, and call
+ * `cancelOrdersInProduction` in its `test.afterEach`, as e2e/send-materials.spec.ts does. Nothing else changes.
+ */
+const orderSendingSpecs = ['**/send-materials.spec.ts'];
+
+/** Edge and Chrome as the two browsers of every run (decisions #247, #277). */
+const edge = { browserName: 'chromium', channel: 'msedge' } as const;
+const chrome = { browserName: 'chromium', channel: 'chrome' } as const;
 
 export default defineConfig({
   testDir: './e2e',
@@ -70,9 +88,25 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
 
+  // Every test runs in Edge and in Chrome. The specs that send an order run in the last two projects, one test at a
+  // time across the whole run (see orderSendingSpecs above): `workers: 1` keeps each of those projects to one test at
+  // a time, and `dependencies` starts Chrome's only once Edge's has finished. The other projects run beside them as
+  // before, within the two workers; none of their tests sends an order. If an Edge send spec fails, Playwright skips
+  // Chrome's ("did not run"), and the run fails on the Edge failure.
+  // Running one browser with `npx playwright test --project=edge` (or `--project=chrome`) on its own therefore skips the
+  // order-sending specs. Add `--project=edge-sends-orders` (or `--project=chrome-sends-orders`, which also runs Edge's
+  // first, its dependency) to include them; `npm run e2e` runs every project.
   projects: [
-    { name: 'edge', use: { browserName: 'chromium', channel: 'msedge' } },
-    { name: 'chrome', use: { browserName: 'chromium', channel: 'chrome' } },
+    { name: 'edge', testIgnore: orderSendingSpecs, use: edge },
+    { name: 'chrome', testIgnore: orderSendingSpecs, use: chrome },
+    { name: 'edge-sends-orders', testMatch: orderSendingSpecs, workers: 1, use: edge },
+    {
+      name: 'chrome-sends-orders',
+      testMatch: orderSendingSpecs,
+      workers: 1,
+      dependencies: ['edge-sends-orders'],
+      use: chrome,
+    },
   ],
 
   webServer: {

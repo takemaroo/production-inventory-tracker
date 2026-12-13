@@ -323,6 +323,40 @@ describe('design 12.5 and 19: focus', () => {
     expect(document.activeElement).toBe(confirm);
   });
 
+  // Design 19: "A scrolling table frame is a focusable region ..., so it can be scrolled by keyboard", also inside a
+  // dialog (AC-42.2: Send materials lists every quantity in one, up to 500 lines). With no field, focus starts on Go
+  // back (design 12.5); Shift+Tab reaches the frame, and Tab and Shift+Tab still never leave the dialog (T-053 review).
+  it('lets Tab and Shift+Tab reach a table frame in the body, and still keeps them inside', async () => {
+    render(
+      <Dialog title="Send materials for order #12?" description="This cannot be undone." confirmLabel="Send materials"
+        onConfirm={() => {}} onGoBack={() => {}}>
+        <div role="region" aria-label="Quantities to send" tabIndex={0}>
+          <table>
+            <tbody>
+              <tr>
+                <td>Cheese</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </Dialog>,
+    );
+    const frame = screen.getByRole('region', { name: 'Quantities to send' });
+    const goBack = screen.getByRole('button', { name: goBackText });
+    const confirm = screen.getByRole('button', { name: 'Send materials' });
+    const user = userEvent.setup();
+
+    expect(document.activeElement).toBe(goBack);
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(frame);
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(confirm);
+    await user.tab();
+    expect(document.activeElement).toBe(frame);
+    await user.tab();
+    expect(document.activeElement).toBe(goBack);
+  });
+
   // Design 12.5: "When it closes, focus returns to the button that opened it." Each way of closing.
   it.each([
     ['Go back', async (user: ReturnType<typeof userEvent.setup>) => {
