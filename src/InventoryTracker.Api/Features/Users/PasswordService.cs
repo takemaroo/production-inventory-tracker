@@ -106,6 +106,15 @@ public sealed class PasswordService(
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw NotAuthenticated();
 
+        // Decision #326: an account stored before #326 with an email Identity cannot normalise (non-ASCII and over 256
+        // UTF-16 code units) would make NormalizeEmail below throw, a 500, and so would every save of the user
+        // (Identity re-normalises the email each time). Sign-in already refuses that email, so such an account can no
+        // longer sign in; its token is treated the same way here, as no longer valid. Nothing is checked or saved.
+        if (!IdentityLookupLimit.CanNormalize(email))
+        {
+            throw NotAuthenticated();
+        }
+
         // Decision #71: one password check at a time for this account, shared with sign-in. The `using` block releases
         // the lock as soon as the check is decided, even if it throws.
         AppUser snapshot;

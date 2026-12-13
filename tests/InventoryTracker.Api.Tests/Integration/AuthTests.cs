@@ -406,6 +406,37 @@ public class AuthTests(ProbeApiFactory factory) : IClassFixture<ProbeApiFactory>
         Assert.Equal(expectedCode, firstBody.GetProperty("code").GetString());
     }
 
+    /// <summary>
+    /// Decision #326 and AC-01.3: an email Identity 10.0.16 cannot normalise (non-ASCII and over 256 UTF-16 code units:
+    /// 129 emoji, or 250 Cyrillic letters, before "@x.test") gives the usual 401 invalid-credentials, never a 500. The
+    /// paused hasher proves the usual dummy password check runs first (decision #61), so the answer takes as long as
+    /// for any unknown email; without the fix the request fails before the check and the wait times out.
+    /// </summary>
+    [Theory]
+    [InlineData("emoji")]
+    [InlineData("cyrillic")]
+    public async Task Sign_in_with_an_email_too_long_for_identity_gives_invalid_credentials(string script)
+    {
+        var hasher = new PausingPasswordHasher();
+        await using var app = new ProbeApiFactory
+        {
+            ReplaceServices = services => services.AddSingleton<IPasswordHasher<AppUser>>(hasher),
+        };
+        var email = script == "emoji"
+            ? string.Concat(Enumerable.Repeat("\U0001F9C0", 129)) + "@x.test"
+            : new string('ж', 250) + "@x.test";
+        Assert.False(IdentityLookupLimit.CanNormalize(email)); // the input really is over Identity's limit
+
+        hasher.PauseNextDummyCheck();
+        var attempt = SignInAsync(app, email, "Wrong-Password-1");
+        await hasher.Paused.Task.WaitAsync(TimeSpan.FromSeconds(10), Cancel);
+        hasher.Release();
+        var (response, body) = await attempt.WaitAsync(TimeSpan.FromSeconds(10), Cancel);
+
+        ApiAssert.Problem(response, body, HttpStatusCode.Unauthorized, "Not signed in", "invalid-credentials", InvalidCredentialsMessage);
+        Assert.Equal("Bearer", response.Headers.WwwAuthenticate.ToString());
+    }
+
     /// <summary>AC-01.4 "in a row": a successful sign-in resets the count, so 4 failures, a success and 4 more do not lock.</summary>
     [Fact]
     public async Task A_successful_sign_in_resets_the_failure_count()

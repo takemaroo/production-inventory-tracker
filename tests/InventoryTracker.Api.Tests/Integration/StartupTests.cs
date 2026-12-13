@@ -194,6 +194,25 @@ public class StartupTests
         Assert.Equal(0, await CountRolesAsync(app.DatabasePath));
     }
 
+    /// <summary>
+    /// Decision #326, design 7.4 pattern: an ADMIN_EMAIL Identity 10.0.16 cannot normalise (129 emoji before the domain:
+    /// non-ASCII and over 256 UTF-16 code units) stops start-up with a message saying what to change, instead of
+    /// Identity's unexplained error. Nothing is left behind: no user, no role.
+    /// </summary>
+    [Fact]
+    public async Task Admin_email_too_long_for_identity_stops_start_up()
+    {
+        await using var app = new TestApiFactory();
+        app.Settings[StartupChecks.AdminEmailVariable] = string.Concat(Enumerable.Repeat("\U0001F9C0", 129)) + "@example.com";
+
+        AssertStartupStopped(app, StartupChecks.AdminEmailTooLongMessage);
+        Assert.Equal(
+            "Start-up stopped: ADMIN_EMAIL is too long. It must be 256 characters or fewer, counting each emoji and a few rare characters as two. Set ADMIN_EMAIL and ADMIN_PASSWORD to create the first Manager.",
+            StartupChecks.AdminEmailTooLongMessage);
+        Assert.Equal(0, await CountUsersAsync(app.DatabasePath));
+        Assert.Equal(0, await CountRolesAsync(app.DatabasePath));
+    }
+
     // ---- Signing key and tolerance (PRD section 5, design 7.4) ----------------------------------------------
 
     /// <summary>

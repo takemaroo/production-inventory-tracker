@@ -10,18 +10,19 @@ Every command is for PowerShell on Windows (Windows PowerShell 5.1, which comes 
 
 | Tool | Version | Check with |
 |------|---------|------------|
-| .NET SDK | 10.0.x; `global.json` asks for 10.0.100 or any later 10.0 SDK, and uses the newest one installed. This machine has 10.0.404 (and the older 10.0.401). | `dotnet --version` |
-| ASP.NET Core runtime, on the machine that runs the API | **10.0.15 or later** (SEC-06). This machine has **10.0.15** (and the older 10.0.12). | `dotnet --list-runtimes`, then `dotnet sdk check` |
+| .NET SDK | 10.0.x; `global.json` asks for 10.0.100 or any later 10.0 SDK, and uses the newest one installed. This machine has 10.0.405 (and the older 10.0.404 and 10.0.401). | `dotnet --version` |
+| ASP.NET Core runtime, on the machine that runs the API | **10.0.16 or later** (SEC-06; 10.0.16 fixes CVE-2026-128145, CVE-2026-133289 and CVE-2026-136581, decision #326). This machine has **10.0.16** (and the older 10.0.15 and 10.0.12). | `dotnet --list-runtimes`, then `dotnet sdk check` |
 | Windows PowerShell | 5.1 (built in) or PowerShell 7 | `$PSVersionTable.PSVersion` |
 | git | any recent version (2.55 here) | `git --version` |
 | Optional: VS Code with the REST Client extension, or Visual Studio 2022 17.12 or later | for the sample requests in `src/InventoryTracker.Api/InventoryTracker.Api.http` | |
 
-**SEC-06, the runtime.** The published folder made by `scripts\publish.ps1` carries its own copy of the .NET and ASP.NET Core runtime, **10.0.15** (checked in the output), so the API you run from it is patched whatever is installed. Development runs (`dotnet run`) and the tests use the newest installed 10.0 runtime, 10.0.15 since the owner installed SDK 10.0.404 on 2026-11-22. Install each new .NET 10 SDK from <https://dotnet.microsoft.com/download/dotnet/10.0> (free; installing is the owner's call), raise `publish.ps1`'s `-RuntimeVersion` default to match, then run `dotnet sdk check` and write its result below. Patch monthly, and stay on 10.x (decision #19).
+**SEC-06, the runtime.** The published folder made by `scripts\publish.ps1` carries its own copy of the .NET and ASP.NET Core runtime, **10.0.16** (checked in the output), so the API you run from it is patched whatever is installed. Development runs (`dotnet run`) and the tests use the newest installed 10.0 runtime, 10.0.16 since the owner installed SDK 10.0.405 (recorded 2026-12-13). Install each new .NET 10 SDK from <https://dotnet.microsoft.com/download/dotnet/10.0> (free; installing is the owner's call), raise `publish.ps1`'s `-RuntimeVersion` default to match, then run `dotnet sdk check` and write its result below. Patch monthly, and stay on 10.x (decision #19).
 
 | Date | `dotnet sdk check` result | By |
 |------|---------------------------|----|
 | 2026-11-22 | SDK 10.0.401, runtime 10.0.12: patch 10.0.15 available. **Not yet installed.** The published folder bundles 10.0.15. | devops-engineer |
 | 2026-11-25 (v1.1 release) | SDK 10.0.404 and runtime 10.0.15: **up to date**. The older SDK 10.0.401, runtime 10.0.12 and the unsupported 8.0.18 are still installed beside them; .NET uses the newest, so removing them is housekeeping only. The published folder bundles 10.0.15. | devops-engineer |
+| 2026-12-13 (security patch, decision #326) | SDK 10.0.405 and runtime 10.0.16: **up to date**. SDKs 10.0.404 and 10.0.401, runtimes 10.0.15 and 10.0.12 ("Patch 10.0.16 is available") and the unsupported 8.0.18 are still installed beside them; .NET uses the newest. The published folder bundles 10.0.16. | backend-developer |
 
 **Running the scripts.** Windows' default execution policy refuses to run script files, and this machine still has that default. So every script command below starts with `powershell -NoProfile -ExecutionPolicy Bypass -File`. That allows scripts for that one command only and changes no setting. If you prefer the short form `.\scripts\build.ps1`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once (your choice; it changes a setting for your Windows user).
 
@@ -45,7 +46,7 @@ What each script does, in more detail (each file also explains itself in its hea
 |--------|--------------|
 | `scripts\build.ps1` | `dotnet restore`, then `dotnet build` in Release with `-warnaserror`, so any warning fails the build. `-ArtifactsPath <folder>` puts the output elsewhere, which you need when two builds run at once (decision #67). |
 | `scripts\test.ps1` | Runs `build.ps1`, then the full test suite (2,510 tests in version 1.1, about 3 to 7 minutes). It needs no secrets: the tests use their own throwaway values. Accepts `-ArtifactsPath`. |
-| `scripts\publish.ps1` | Writes a **self-contained** folder, `publish\win-x64`, with the 10.0.15 runtime inside (about 120 MB). Copy that folder to any 64-bit Windows machine and it runs, with no .NET installed. `-RuntimeVersion 10.0.16` (and so on) bundles a newer patch; raise the default in the script each month. `-FrameworkDependent` makes the small folder for hosts that supply the runtime (Azure App Service). `-Output <folder>` chooses the folder. |
+| `scripts\publish.ps1` | Writes a **self-contained** folder, `publish\win-x64`, with the 10.0.16 runtime inside (about 120 MB). Copy that folder to any 64-bit Windows machine and it runs, with no .NET installed. `-RuntimeVersion 10.0.17` (and so on) bundles a newer patch; raise the default in the script each month. It refuses anything older than 10.0.16, the oldest patch without a known advisory. `-FrameworkDependent` makes the small folder for hosts that supply the runtime (Azure App Service). `-Output <folder>` chooses the folder. |
 | `scripts\run.ps1` | Starts the API in **Production**, never through the launch profile (SEC-13), on `http://127.0.0.1:5133` and `http://[::1]:5133` only: both loopback addresses, never `0.0.0.0` (SEC-03, #119). First it checks the variables of section 3 and stops with a clear message if one is missing. `-Published` runs `publish\win-x64` (or `-PublishFolder <folder>`); without it, the script builds and runs from source. `-Port <n>` changes the port. It refuses to start a second copy while one is already running (architecture risk 9). Stop the API with Ctrl+C. |
 | `scripts\new-signing-key.ps1` | Makes 48 random bytes from the operating system's cryptographic generator, as 64 Base64 characters. `-SaveForUser` saves them as `JWT_SIGNING_KEY` for your Windows user and never shows them; it keeps a key that is already saved unless you add `-Force` (replacing the key signs everybody out). Without `-SaveForUser` it prints the key, for a one-window test. |
 | `scripts\backup-database.ps1`, `scripts\restore-database.ps1` | Section 7. |
@@ -135,7 +136,7 @@ Nothing here leaves the machine, costs money or creates an account.
    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish.ps1
    ```
 
-   It ends with `Bundled ASP.NET Core runtime: 10.0.15` and `Published to ...\publish\win-x64`.
+   It ends with `Bundled ASP.NET Core runtime: 10.0.16` and `Published to ...\publish\win-x64`.
 
 3. **Set the variables for the first start** (section 3):
 
@@ -269,7 +270,7 @@ Do this in a PowerShell window at the repository root. The commands assume the d
    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish.ps1
    ```
 
-   It ends with `Bundled ASP.NET Core runtime: 10.0.15` and `Published to ...\publish\win-x64`.
+   It ends with `Bundled ASP.NET Core runtime: 10.0.16` and `Published to ...\publish\win-x64`.
 
 6. **Start version 1.1.** It upgrades the database by itself:
 

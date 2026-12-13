@@ -20,7 +20,8 @@
   The machine that runs the published folder needs no Node.js.
 
 .PARAMETER RuntimeVersion
-  The .NET and ASP.NET Core runtime version to bundle in a self-contained folder. At least 10.0.15.
+  The .NET and ASP.NET Core runtime version to bundle in a self-contained folder. At least 10.0.16: older 10.0
+  runtimes have CVE-2026-128145 (crafted JSON or CBOR can use up the CPU; decision #326).
 
 .PARAMETER Runtime
   The target platform of a self-contained folder: win-x64 (default), win-arm64, linux-x64 and so on.
@@ -40,7 +41,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^10\.0\.\d+$')]
-    [string] $RuntimeVersion = '10.0.15',
+    [string] $RuntimeVersion = '10.0.16',
 
     [string] $Runtime = 'win-x64',
 
@@ -51,8 +52,10 @@ param(
 
 . (Join-Path $PSScriptRoot 'common.ps1')
 
-if ([version]$RuntimeVersion -lt [version]'10.0.15') {
-    throw "RuntimeVersion $RuntimeVersion is older than 10.0.15, the minimum the security review accepts (SEC-06)."
+# The floor is the oldest patch with no known advisory: raise it with the default when Microsoft fixes a security
+# issue in the runtime (SEC-06; 10.0.16 since decision #326).
+if ([version]$RuntimeVersion -lt [version]'10.0.16') {
+    throw "RuntimeVersion $RuntimeVersion is older than 10.0.16, the minimum the security review accepts (SEC-06, decision #326)."
 }
 
 if (-not $Output) {

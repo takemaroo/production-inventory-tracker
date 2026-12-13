@@ -44,6 +44,14 @@ public static class StartupChecks
     public const string AdminEmailInvalidMessage =
         "Start-up stopped: ADMIN_EMAIL is not a valid email address. Set ADMIN_EMAIL and ADMIN_PASSWORD to create the first Manager.";
 
+    /// <summary>
+    /// Not in design 7.4, written in its pattern (decision #326): <c>ADMIN_EMAIL</c> holds a character outside ASCII and
+    /// is longer than 256 UTF-16 code units, which Identity cannot normalise (<see cref="IdentityLookupLimit"/>). The
+    /// length rule is worded as for <c>POST /users</c> (<c>UserService.EmailTooLongForLookupMessage</c>).
+    /// </summary>
+    public const string AdminEmailTooLongMessage =
+        "Start-up stopped: ADMIN_EMAIL is too long. It must be 256 characters or fewer, counting each emoji and a few rare characters as two. Set ADMIN_EMAIL and ADMIN_PASSWORD to create the first Manager.";
+
     /// <summary>Design 7.4: the token signing key is missing or empty.</summary>
     public const string SigningKeyMissingMessage =
         "Start-up stopped: JWT_SIGNING_KEY is not set. Set it to a random secret of at least 32 characters.";
@@ -162,6 +170,13 @@ public static class StartupChecks
         if (string.IsNullOrWhiteSpace(password))
         {
             throw new StartupException(AdminPasswordMissingMessage);
+        }
+
+        // Decision #326: Identity's CreateAsync would throw an unexplained InvalidOperationException for an email it
+        // cannot normalise. ADMIN_EMAIL is the operator's own setting, so say plainly what to change.
+        if (!IdentityLookupLimit.CanNormalize(email))
+        {
+            throw new StartupException(AdminEmailTooLongMessage);
         }
 
         var user = new AppUser { UserName = email, Email = email, IsActive = true, CreatedAt = clock.UtcNow };

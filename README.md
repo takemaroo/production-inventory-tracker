@@ -34,7 +34,7 @@ Copyright (c) 2026 Erick Vanegas Vega. All rights reserved; see [LICENSE](LICENS
 |------|---------|------------|
 | Windows | 11, 64-bit (the only system it has been run on) | |
 | .NET SDK | 10.0 (`global.json` accepts 10.0.100 or any later 10.0 SDK) | `dotnet --version` |
-| ASP.NET Core runtime | 10.0.15 or later recommended (security review SEC-06). The folder made by `scripts\publish.ps1` bundles its own 10.0.15 runtime, so the published API is patched even if the installed runtime is older. Development runs and the tests use the installed runtime. | `dotnet --list-runtimes`, then `dotnet sdk check` |
+| ASP.NET Core runtime | 10.0.16 or later recommended (security review SEC-06; 10.0.16 fixes three security advisories, decision #326). The folder made by `scripts\publish.ps1` bundles its own 10.0.16 runtime, so the published API is patched even if the installed runtime is older. Development runs and the tests use the installed runtime. | `dotnet --list-runtimes`, then `dotnet sdk check` |
 | Windows PowerShell | 5.1, built into Windows (PowerShell 7 has not been tested) | `$PSVersionTable.PSVersion` |
 | git | any recent version | `git --version` |
 | Optional | VS Code with the REST Client extension, or Visual Studio 2022 17.12 or later, for the sample requests | |
@@ -57,13 +57,13 @@ Every command runs in PowerShell from the repository root.
 
    It ends with `Build succeeded with 0 warnings.` and `All tests passed.`
 
-2. **Publish** a self-contained folder, `publish\win-x64`, with the 10.0.15 runtime inside:
+2. **Publish** a self-contained folder, `publish\win-x64`, with the 10.0.16 runtime inside:
 
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish.ps1
    ```
 
-   It ends with `Bundled ASP.NET Core runtime: 10.0.15` and `Published to ...\publish\win-x64`.
+   It ends with `Bundled ASP.NET Core runtime: 10.0.16` and `Published to ...\publish\win-x64`.
 
 3. **Set the variables for the first start.**
 

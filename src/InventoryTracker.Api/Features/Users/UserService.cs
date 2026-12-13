@@ -28,7 +28,7 @@ namespace InventoryTracker.Api.Features.Users;
 /// (8 hours) or the user signs in again. The per-request check (<see cref="TokenUserCheck"/>) would end the token
 /// only if the user's security stamp changed, and a role change does not change it: Identity's
 /// <c>AddToRolesAsync</c>/<c>RemoveFromRolesAsync</c> save the user row but leave <c>SecurityStamp</c> alone
-/// (Identity 10.0.15; <c>UsersTests</c> proves it). To cut someone's access off at once, a Manager deactivates them.
+/// (Identity 10.0.16; <c>UsersTests</c> proves it). To cut someone's access off at once, a Manager deactivates them.
 /// </para>
 /// <para>
 /// Every change runs inside <c>db.InWriteTransactionAsync</c> (architecture 5.2). Identity's EF Core store saves
@@ -67,6 +67,16 @@ public sealed class UserService(
     /// design; written in the pattern of its other length messages.
     /// </summary>
     public const int MaxEmailLength = 256;
+
+    /// <summary>
+    /// Decision #326 (amends #116 for emails): an email that holds a character outside ASCII and is longer than 256
+    /// UTF-16 code units, which Identity 10.0.16 refuses to normalise (<see cref="IdentityLookupLimit"/>). Not in the
+    /// design; written in the pattern of its length messages. In plain words the rule is "256 characters, an emoji
+    /// counting as two": a character outside the Basic Multilingual Plane (most emoji, a few rare scripts) is two
+    /// UTF-16 code units, every other character one.
+    /// </summary>
+    public const string EmailTooLongForLookupMessage =
+        "Email must be 256 characters or fewer, counting each emoji and a few rare characters as two.";
 
     /// <summary>
     /// The same check Identity's own user validator uses: exactly one <c>@</c>, not at the start or the end. It
@@ -300,6 +310,12 @@ public sealed class UserService(
         else if (Text.Length(email) > MaxEmailLength)
         {
             errors.Add("email", $"Email must be {MaxEmailLength} characters or fewer.");
+        }
+        // Decision #326: within 256 characters, an email with emoji can still be too long for Identity's look-up, which
+        // would throw (a 500) at CreateAsync's FindByNameAsync. Refused here as a field error instead.
+        else if (!IdentityLookupLimit.CanNormalize(email))
+        {
+            errors.Add("email", EmailTooLongForLookupMessage);
         }
         else if (email.Any(char.IsWhiteSpace) || !EmailFormat.IsValid(email))
         {

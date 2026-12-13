@@ -17,16 +17,31 @@
     <CompressionEnabled>false</CompressionEnabled>
   </PropertyGroup>
 
+  <!-- Every Microsoft 10.0.x package is pinned to one exact patch, 10.0.16, so every machine and CI restore the same
+       code. 10.0.16 (decision #326) fixes three advisories published on 2026-12-10, which 10.0.15 has:
+         - CVE-2026-128145 (GHSA-jhxf-6qff-p2jg, high): crafted JSON or CBOR can use up the CPU;
+         - CVE-2026-133289 (GHSA-fq9x-gv3c-8fxr, high): costly Unicode normalisation in Identity (Microsoft.Extensions.Identity.Core,
+           which Microsoft.AspNetCore.Identity.EntityFrameworkCore brings in);
+         - CVE-2026-136581 (GHSA-47j5-f64q-w7xc, moderate): passkey bounds checking in Identity.
+       NuGet's audit checks every package against GitHub's advisory list at restore, and "dotnet build -warnaserror" turns
+       its NU1902/NU1903 warnings into errors, so a vulnerable package stops the build. Move all of them together at the
+       next patch. -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
-    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.16" />
+    <!-- Not used by this app's code. JwtBearer's token library (Microsoft.IdentityModel.Tokens 8.19.2, and still the
+         newest, 8.25.0) asks for Microsoft.Bcl.Cryptography 10.0.2, which has CVE-2026-128145. A direct reference wins
+         over a transitive one, so this lifts it to the patched 10.0.16; the test project gets it through its project
+         reference. Remove it once Microsoft.IdentityModel.Tokens itself asks for 10.0.16 or later
+         (the vulnerable-package list in docs/07-release.md, section 11, then stays clean without it). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 
 </Project>

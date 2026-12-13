@@ -13,7 +13,8 @@ namespace InventoryTracker.Api.Tests.Integration;
 /// </summary>
 /// <remarks>
 /// Each emoji is two UTF-16 code units, so every "accepted" case here is about twice the limit in code units and was
-/// refused before the fix. The "refused" cases prove the limit is still enforced. Tests in this class share one
+/// refused before the fix. The "refused" cases prove the limit is still enforced. Emails are the one exception since
+/// decision #326: Identity's own look-up limit counts code units, so an email with emoji has a lower ceiling. Tests in this class share one
 /// database, so names carry a unique suffix.
 /// </remarks>
 public class TextLengthLimitTests(TestApiFactory factory) : IClassFixture<TestApiFactory>
@@ -104,25 +105,59 @@ public class TextLengthLimitTests(TestApiFactory factory) : IClassFixture<TestAp
     }
 
     /// <summary>
-    /// Design 2.6, decision #66: an email of 256 characters with emoji before the <c>@</c> is accepted; 257 is refused.
+    /// Decision #326 (amends #116 and design 2.6 for emails only): Identity 10.0.16 cannot normalise an email that holds
+    /// a character outside ASCII and is longer than 256 UTF-16 code units, so such an email is refused with a 400 field
+    /// message instead of the 500 it would cause. An emoji counts two there: an email with emoji is accepted at 256 code
+    /// units and refused at 257, and the old "accepted" case, 256 characters with emoji (463 code units), is now
+    /// refused. More than 256 characters still gets decision #66's message, which is checked first.
     /// </summary>
     [Fact]
-    public async Task Email_of_256_characters_with_emoji_is_accepted_and_257_is_refused()
+    public async Task Email_with_emoji_is_accepted_up_to_256_code_units_and_refused_beyond()
     {
         var manager = await factory.CreateClientAsAsync(Roles.Manager);
-        // Seed.UniqueEmail("e") is 49 characters ("e-", 32 hex digits, "@inventory.test"), so 207 emoji make 256.
-        var email256 = Emoji(207) + Seed.UniqueEmail("e");
-        var email257 = Emoji(208) + Seed.UniqueEmail("e");
+        // Seed.UniqueEmail("e") is 49 characters ("e-", 32 hex digits, "@inventory.test"). 103 emoji are 206 code
+        // units, so one more letter makes 256 code units (153 characters) and two letters make 257.
+        var atLimit = Emoji(103) + "a" + Seed.UniqueEmail("e");
+        var overLimit = Emoji(103) + "aa" + Seed.UniqueEmail("e");
+        var characters256 = Emoji(207) + Seed.UniqueEmail("e");
+        var characters257 = Emoji(208) + Seed.UniqueEmail("e");
+        Assert.Equal(256, atLimit.Length);
+        Assert.Equal(257, overLimit.Length);
 
-        var accepted = await manager.PostAsJsonAsync("/api/v1/users",
-            new { email = email256, password = "Initial2026", roles = new[] { "Warehouse" } }, Cancel);
-        var refused = await manager.PostAsJsonAsync("/api/v1/users",
-            new { email = email257, password = "Initial2026", roles = new[] { "Warehouse" } }, Cancel);
+        var accepted = await CreateUserAsync(manager, atLimit);
+        var refused = await CreateUserAsync(manager, overLimit);
+        var refused256Characters = await CreateUserAsync(manager, characters256);
+        var refused257Characters = await CreateUserAsync(manager, characters257);
 
         Assert.Equal(HttpStatusCode.Created, accepted.StatusCode);
-        Assert.Equal(email256, (await ApiJson.ReadAsync(accepted)).GetProperty("email").GetString());
-        await ApiAssert.ValidationAsync(refused, "email", "Email must be 256 characters or fewer.");
+        Assert.Equal(atLimit, (await ApiJson.ReadAsync(accepted)).GetProperty("email").GetString());
+        const string tooLongForIdentity =
+            "Email must be 256 characters or fewer, counting each emoji and a few rare characters as two.";
+        await ApiAssert.ValidationAsync(refused, "email", tooLongForIdentity);
+        await ApiAssert.ValidationAsync(refused256Characters, "email", tooLongForIdentity);
+        await ApiAssert.ValidationAsync(refused257Characters, "email", "Email must be 256 characters or fewer.");
     }
+
+    /// <summary>
+    /// Decision #326: the limit is Identity's, which applies to text outside ASCII only. A plain ASCII email of 256
+    /// characters is still accepted, as before.
+    /// </summary>
+    [Fact]
+    public async Task Ascii_email_of_256_characters_is_still_accepted()
+    {
+        var manager = await factory.CreateClientAsAsync(Roles.Manager);
+        var email = new string('a', 207) + Seed.UniqueEmail("e");
+        Assert.Equal(256, email.Length);
+
+        var response = await CreateUserAsync(manager, email);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    /// <summary>POST /users as <paramref name="manager"/>, with the email under test and a valid password and role.</summary>
+    private static Task<HttpResponseMessage> CreateUserAsync(HttpClient manager, string email) =>
+        manager.PostAsJsonAsync("/api/v1/users",
+            new { email, password = "Initial2026", roles = new[] { "Warehouse" } }, Cancel);
 
     // ---- Order-flow reasons and notes. Each needs an order InProduction, and only one can be InProduction per
     // database (AC-15.10), so these tests start their own TestApiFactory. -------------------------------------------

@@ -19,20 +19,22 @@ Checked on the owner's machine on 2026-11-11: .NET SDK 10.0.401 (runtimes 10.0.1
 
 | Layer | Choice | Version | Why |
 |-------|--------|---------|-----|
-| Runtime | .NET | 10 (LTS, supported to Nov 2028), SDK pinned to 10.0.x by `global.json` | Installed on the owner's machine. .NET 11.0 shipped this month, but it is short-term support and not installed. The release folder from `scripts\publish.ps1` is self-contained for `win-x64` and bundles runtime 10.0.15 (SEC-06, decision #129); development runs and tests use the installed runtime. |
+| Runtime | .NET | 10 (LTS, supported to Nov 2028), SDK pinned to 10.0.x by `global.json` | Installed on the owner's machine. .NET 11.0 shipped this month, but it is short-term support and not installed. The release folder from `scripts\publish.ps1` is self-contained for `win-x64` and bundles runtime 10.0.16 (SEC-06, decisions #129, #326); development runs and tests use the installed runtime. |
 | Back end | ASP.NET Core Web API with controllers (`[ApiController]`) | 10.0 | Owner's preferred stack. Controllers are the most widely documented style, and attribute routing and `[Authorize]` keep each endpoint readable. |
-| Data access | Entity Framework Core + `Microsoft.EntityFrameworkCore.Sqlite` | 10.0.15 | Mainstream ORM. Migrations are versioned schema changes. PostgreSQL later means changing the provider, not rewriting queries. |
+| Data access | Entity Framework Core + `Microsoft.EntityFrameworkCore.Sqlite` | 10.0.16 | Mainstream ORM. Migrations are versioned schema changes. PostgreSQL later means changing the provider, not rewriting queries. |
 | Database | SQLite (one file) | bundled with the provider | PRD section 5. Nothing to install. |
-| Users and passwords | ASP.NET Core Identity (`Microsoft.AspNetCore.Identity.EntityFrameworkCore`) | 10.0.15 | Decision #8. Salted password hashing, password policy, lock-out and roles are already built and tested. |
-| Tokens | JWT bearer (`Microsoft.AspNetCore.Authentication.JwtBearer`) | 10.0.15 | Decision #8. Standard bearer tokens, validated by the framework. |
-| API description | `Microsoft.AspNetCore.OpenApi` | 10.0.15 | Built-in OpenAPI generator (PRD section 5). It uses the `///` comments as descriptions. |
-| Health check | `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` | 10.0.15 | `GET /health` proves the app and its database are reachable. |
-| Tests | xUnit v3 on Microsoft.Testing.Platform, `Microsoft.AspNetCore.Mvc.Testing` | xunit.v3 4.0.3, Mvc.Testing 10.0.15 | xUnit is the most common .NET test framework. `WebApplicationFactory` runs the real app in memory. T-003 adds `Microsoft.Extensions.TimeProvider.Testing` 10.11.0 for token-expiry and lock-out tests. |
-| Tools | `dotnet-ef` as a local tool (`dotnet-tools.json`) | 10.0.15 | `dotnet tool restore` installs the same version on any machine. |
+| Users and passwords | ASP.NET Core Identity (`Microsoft.AspNetCore.Identity.EntityFrameworkCore`) | 10.0.16 | Decision #8. Salted password hashing, password policy, lock-out and roles are already built and tested. |
+| Tokens | JWT bearer (`Microsoft.AspNetCore.Authentication.JwtBearer`) | 10.0.16 | Decision #8. Standard bearer tokens, validated by the framework. |
+| API description | `Microsoft.AspNetCore.OpenApi` | 10.0.16 | Built-in OpenAPI generator (PRD section 5). It uses the `///` comments as descriptions. |
+| Health check | `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` | 10.0.16 | `GET /health` proves the app and its database are reachable. |
+| Tests | xUnit v3 on Microsoft.Testing.Platform, `Microsoft.AspNetCore.Mvc.Testing` | xunit.v3 4.0.3, Mvc.Testing 10.0.16 | xUnit is the most common .NET test framework. `WebApplicationFactory` runs the real app in memory. T-003 adds `Microsoft.Extensions.TimeProvider.Testing` 10.11.0 for token-expiry and lock-out tests. |
+| Tools | `dotnet-ef` as a local tool (`dotnet-tools.json`) | 10.0.16 | `dotnet tool restore` installs the same version on any machine. |
 | Scripts and CI | PowerShell scripts in `scripts/` (Windows PowerShell 5.1 or PowerShell 7, plain ASCII); GitHub Actions on `windows-latest` | | Owner's machine is Windows (CLAUDE.md). The scripts wrap build, test, publish, run, backup and restore (decisions #128, #129, #133); CI runs the same build and tests (decision #131). |
 | Front end | none | | No user interface in v1 (PRD section 3). (v1.2) A web front end: React, TypeScript, Vite, served by the API; section 11. |
 
 (v1.1) Checked again on 2026-11-24: .NET SDK 10.0.404 and 10.0.401, runtimes 10.0.15 and 10.0.12, git 2.55. On nuget.org, 10.0.15 is still the latest 10.0.x of every Microsoft package above, and 4.0.3 the latest xunit.v3. Version 1.1 adds no package and no tool.
+
+(2026-12-13, security patch, decision #326) Every Microsoft 10.0.15 package above, and `dotnet-ef`, moved to 10.0.16, which fixes CVE-2026-128145, CVE-2026-133289 and CVE-2026-136581. One package was added: a direct reference to `Microsoft.Bcl.Cryptography` 10.0.16, because the JWT library (`Microsoft.IdentityModel.Tokens` 8.19.2) still asks for the vulnerable 10.0.2. It adds no code; remove it once that library asks for a patched version. SDK 10.0.405 with runtime 10.0.16 on the owner's machine and in CI; `global.json` is unchanged. Identity 10.0.16 refuses to normalise a non-ASCII name or email over 256 UTF-16 code units, so an email may now be at most 256 code units (an emoji counting two; amends #116 for emails), checked by `Auth/IdentityLookupLimit` before any email reaches Identity: 400 on create, the usual 401 at sign-in, 401 `not-authenticated` at change-password, a start-up message for `ADMIN_EMAIL` (decision #326 g).
 
 Departures from the owner's preferred stack: none. Deliberately not used, to keep the code small and plain: MediatR, AutoMapper, FluentValidation, FluentAssertions (commercial licence since v8), Swashbuckle. Validation and mapping are plain C#.
 

@@ -63,6 +63,18 @@ public sealed class SignInService(
 
         errors.ThrowIfAny();
 
+        // Decision #326: an email Identity cannot normalise (non-ASCII and over 256 UTF-16 code units) would make
+        // NormalizeEmail below throw, a 500. Creating a user refuses such an email; an account stored with one before
+        // #326 could not sign in anyway, because Identity re-normalises the email on every save of the user (the
+        // failure count, for one). So it is refused like an unknown email (AC-01.3): the same 401 and message, after
+        // the same dummy password check, so the answer takes as long and says nothing about which emails exist
+        // (decision #61). It needs no account lock: there is no account and no failure count to update.
+        if (!IdentityLookupLimit.CanNormalize(email!))
+        {
+            SpendPasswordCheckTime(request.Password!);
+            throw InvalidCredentials();
+        }
+
         // Decision #61: one attempt at a time for this account. The key is the email as Identity normalizes it, so
         // "Ana@example.com" and "ana@EXAMPLE.COM" share a lock. The `using` block releases the lock as soon as the
         // outcome is known, even if something throws.

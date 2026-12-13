@@ -10,8 +10,11 @@
     <RootNamespace>InventoryTracker.Api.Tests</RootNamespace>
   </PropertyGroup>
 
+  <!-- Mvc.Testing is pinned to the same patch as the API's Microsoft packages (10.0.16, decision #326): 10.0.15 brought in
+       Identity packages with CVE-2026-133289 and CVE-2026-136581, and NuGet's audit fails the build on them. See the
+       comment in src/InventoryTracker.Api/InventoryTracker.Api.csproj. -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.0" />
     <PackageReference Include="xunit.v3" Version="4.0.3" />
   </ItemGroup>

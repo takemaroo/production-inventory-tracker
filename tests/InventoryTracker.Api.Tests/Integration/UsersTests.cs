@@ -1075,6 +1075,49 @@ public class UsersTests(TestApiFactory factory) : IClassFixture<TestApiFactory>
     }
 
     /// <summary>
+    /// Decision #326: an account stored before #326 with an email Identity 10.0.16 cannot normalise (129 emoji before
+    /// the domain: non-ASCII and over 256 UTF-16 code units) gets 401 not-authenticated from change-password, never a
+    /// 500, and nothing about it changes. Such an account can no longer be created through the API, so the test writes
+    /// the row straight into the database, as an older version would have, and issues its token directly.
+    /// </summary>
+    [Fact]
+    public async Task Change_password_for_a_stored_email_too_long_for_identity_gives_not_authenticated()
+    {
+        var email = string.Concat(Enumerable.Repeat("\U0001F9C0", 129)) + Seed.UniqueEmail("users");
+        Assert.False(IdentityLookupLimit.CanNormalize(email)); // the input really is over Identity's limit
+        var user = new AppUser
+        {
+            UserName = email,
+            Email = email,
+            // What Identity stored before 10.0.16 for an emoji email: its upper-cased copy.
+            NormalizedUserName = email.ToUpperInvariant(),
+            NormalizedEmail = email.ToUpperInvariant(),
+            SecurityStamp = Guid.NewGuid().ToString("N"),
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+        };
+        user.PasswordHash = new PasswordHasher<AppUser>().HashPassword(user, TestApiFactory.UserPassword);
+        string token;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.Users.Add(user);
+            await db.SaveChangesAsync(Cancel);
+            token = scope.ServiceProvider.GetRequiredService<JwtTokenService>().CreateToken(user, [Roles.Warehouse]).AccessToken;
+        }
+
+        using var session = factory.CreateClientWithToken(token);
+        var response = await ChangePasswordAsync(session, TestApiFactory.UserPassword, NewPassword);
+
+        await ApiAssert.ProblemAsync(response, HttpStatusCode.Unauthorized,
+            UnauthorizedResponse.NotAuthenticatedCode, UnauthorizedResponse.NotAuthenticatedMessage);
+        var stored = await LoadUserAsync(factory, user.Id);
+        Assert.Equal(user.PasswordHash, stored.PasswordHash);
+        Assert.Equal(user.SecurityStamp, stored.SecurityStamp);
+        Assert.Equal(0, stored.AccessFailedCount);
+    }
+
+    /// <summary>
     /// Decisions #61 and #71 under concurrency (PRD section 5): ten wrong current passwords sent at the same moment are
     /// counted one at a time. Exactly five are counted (400 current-password-incorrect), the fifth locks the account,
     /// and the other five are refused with account-locked.
