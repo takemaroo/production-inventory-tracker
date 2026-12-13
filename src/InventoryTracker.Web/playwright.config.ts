@@ -44,7 +44,7 @@ const onCi = process.env.CI === 'true';
  * To add a spec that sends (T-054's complete-order.spec.ts, say): add its file name here, and call
  * `cancelOrdersInProduction` in its `test.afterEach`, as e2e/send-materials.spec.ts does. Nothing else changes.
  */
-const orderSendingSpecs = ['**/send-materials.spec.ts', '**/complete-order.spec.ts'];
+const orderSendingSpecs = ['**/send-materials.spec.ts', '**/complete-order.spec.ts', '**/request-material.spec.ts'];
 
 /** Edge and Chrome as the two browsers of every run (decisions #247, #277). */
 const edge = { browserName: 'chromium', channel: 'msedge' } as const;

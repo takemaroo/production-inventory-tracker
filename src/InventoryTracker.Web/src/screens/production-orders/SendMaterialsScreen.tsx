@@ -21,23 +21,21 @@
  */
 import { memo, useCallback, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import type { ApiResult } from '../../api/http';
 import type { ExactDecimal } from '../../api/json';
 import {
-  readProductionOrder,
   sendMaterials,
   type ProductionOrder,
   type ProductionOrderLine,
   type SendLineRequest,
 } from '../../api/productionOrders';
 import type { StockRow } from '../../api/stock';
-import { readStockFor, stockLookupFailedText } from '../../api/stockLookup';
+import { stockLookupFailedText } from '../../api/stockLookup';
 import { RecordNotFoundScreen } from '../../app/NotFoundScreen';
 import { useRecordNumber } from '../../app/screenParams';
 import { BannerArea, handFlashBanner, useBanner } from '../../components/Banner';
 import { DataTable, type DataTableColumn } from '../../components/DataTable';
 import { Dialog, useDialog } from '../../components/Dialog';
-import { FieldError } from '../../components/Field';
+import { LineInputCell } from '../../components/LineInputCell';
 import { LineTable, type LineTableColumn } from '../../components/LineTable';
 import { checkDecimal, checksProblem, failureProblem, type FieldMessage, type FormProblem } from '../../components/formChecks';
 import { LoadFailure, LoadingLine } from '../../components/LoadState';
@@ -47,24 +45,12 @@ import { StatusBadge, statusWords } from '../../components/StatusBadge';
 import { useApiRead } from '../../components/useApiRead';
 import { useSubmit } from '../../components/useSubmit';
 import { NoValue, ValueOrNone } from '../../format/NoValue';
-import { orderPath, orderText } from './ProductionOrdersScreen';
+import { backToOrderText, orderInSentence, orderPath, orderText } from './ProductionOrdersScreen';
+import { readOrderAndStock } from './readOrderAndStock';
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The texts this screen owns (design 16.8, 18).
 // ---------------------------------------------------------------------------------------------------------------------
-
-/**
- * Design 16.8: an order inside a sentence, "order #12" ("Back to order #12", "Send materials for order #12"). The list
- * and the detail's title start with it, "Order #12" (`orderText`), as does the banner.
- */
-function orderInSentence(number: number): string {
-  return `order #${number}`;
-}
-
-/** Design 16.8: the back link, to the order's detail. */
-export function backToOrderText(number: number): string {
-  return `Back to ${orderInSentence(number)}`;
-}
 
 /** Design 16.8: the title, "Send materials for order #12" (the route table gives the document title the same words). */
 export function sendMaterialsTitle(number: number): string {
@@ -144,38 +130,9 @@ function materialCellId(itemId: number): string {
   return `material-${itemId}`;
 }
 
-/** The id and name of a row's input. */
+/** The id and name of a row's input (its message and unit add "-error" and "-unit"). */
 function quantityInputId(itemId: number): string {
   return `quantity-${itemId}`;
-}
-
-// ---------------------------------------------------------------------------------------------------------------------
-// The read.
-// ---------------------------------------------------------------------------------------------------------------------
-
-/** What the form needs: the order with its lines and estimate, and the Warehouse stock found for its materials. */
-interface SendStart {
-  readonly order: ProductionOrder;
-  /** Decision #214: a material with no entry could not be read; its cell shows "-". */
-  readonly stock: ReadonlyMap<number, StockRow>;
-}
-
-/**
- * Design 16.8: `GET /production-orders/{number}` (the lines and the estimate, AC-40.3), then, for a Created order, the
- * Warehouse stock of its materials through `readStockFor` (decision #232: one `GET /stock/{itemId}` each up to 10
- * materials, otherwise `GET /stock?itemType=RawMaterial` pages of 100, so 500 lines are at most 5 requests). One read,
- * so the screen has one loading line and one failure. The stock read never fails the whole read: a material it could
- * not read is simply missing (decision #214). An order that is not Created needs no stock.
- */
-async function readOrderAndStock(number: number): Promise<ApiResult<SendStart>> {
-  const orderRead = await readProductionOrder(number);
-  if (!orderRead.ok) {
-    return orderRead;
-  }
-  const order = orderRead.data;
-  const materialIds = order.lines.map((line) => line.itemId);
-  const stock = order.status === 'Created' ? await readStockFor(materialIds, 'RawMaterial') : new Map<number, StockRow>();
-  return { ok: true, status: orderRead.status, data: { order, stock } };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -199,8 +156,9 @@ export function SendMaterialsScreen() {
   const number = useRecordNumber();
 
   // Read once when the screen opens. A form has no Refresh (design 12.6), so the rows are never refilled under the
-  // user's typing, and the ranges stay the estimate from when the form opened (AC-42.5).
-  const load = useCallback(() => readOrderAndStock(number), [number]);
+  // user's typing, and the ranges stay the estimate from when the form opened (AC-42.5). Design 16.8: the order (its
+  // lines and estimate), then, only for a Created order, the Warehouse stock of its materials (./readOrderAndStock.ts).
+  const load = useCallback(() => readOrderAndStock(number, 'Created'), [number]);
   const read = useApiRead(load);
   const { state } = read;
   const start = state.kind === 'loaded' ? state.data : null;
@@ -496,9 +454,9 @@ interface SendRowProps {
  * then its figures in its unit ("975 to 1,015 kg"; "-", read as "none", for a figure not known), then the input with
  * the unit beside it and its message under it. Each cell carries its heading in `data-label`, shown above it on a phone.
  *
- * The input is named by the column heading plus the material (`aria-labelledby`, design 16.8 and 19), so a screen
- * reader hears "Quantity to send Cheese", and is described by its message, then its unit, as `Field` describes a
- * quantity (src/components/Field.tsx).
+ * The input is the shared `LineInputCell` (src/components/LineInputCell.tsx), named by the column heading plus the
+ * material (`aria-labelledby`, design 16.8 and 19), so a screen reader hears "Quantity to send Cheese", and described
+ * by its message, then its unit, as `Field` describes a quantity.
  *
  * **`memo`.** React draws a component again whenever its parent does, and the form draws again at every key press. On a
  * 500-line order that would be 500 rows per key. `memo` makes React skip a row whose props are the same objects as at
@@ -506,10 +464,6 @@ interface SendRowProps {
  */
 const SendRow = memo(function SendRow({ line, index, value, errors, stockRow, onChange }: SendRowProps) {
   const { itemId, unit, estimate } = line;
-  const inputId = quantityInputId(itemId);
-  const errorId = `${inputId}-error`;
-  const unitId = `${inputId}-unit`;
-  const invalid = errors !== undefined && errors.length > 0;
   return (
     <tr role="row">
       <td role="cell" className="lead" id={materialCellId(itemId)} data-label={sendColumns.material}>
@@ -532,29 +486,16 @@ const SendRow = memo(function SendRow({ line, index, value, errors, stockRow, on
       <td role="cell" className="n" data-label={sendColumns.warehouse}>
         {stockRow !== undefined ? <Quantity value={stockRow.warehouse} unit={unit} /> : <NoValue />}
       </td>
-      <td role="cell" className="wide" data-label={sendColumns.quantity}>
-        <div className="with-unit">
-          <input
-            // Design 17.5: the number-as-text field, right-aligned, 140 px wide (full width on a phone).
-            className="input input--qty"
-            id={inputId}
-            name={inputId}
-            type="text"
-            // Design 12.7: a phone shows a number pad, and the browser does not reformat what is typed.
-            inputMode="decimal"
-            autoComplete="off"
-            aria-labelledby={`${quantityColumnId} ${materialCellId(itemId)}`}
-            aria-invalid={invalid ? true : undefined}
-            aria-describedby={invalid ? `${errorId} ${unitId}` : unitId}
-            value={value}
-            onChange={(event) => onChange(index, event.target.value)}
-          />
-          <span className="unit" id={unitId}>
-            <SafeText text={unit} />
-          </span>
-        </div>
-        {invalid ? <FieldError id={errorId} messages={errors} /> : null}
-      </td>
+      <LineInputCell
+        id={quantityInputId(itemId)}
+        header={sendColumns.quantity}
+        headingId={quantityColumnId}
+        rowNameId={materialCellId(itemId)}
+        unit={unit}
+        value={value}
+        onChange={(text) => onChange(index, text)}
+        errors={errors}
+      />
     </tr>
   );
 });

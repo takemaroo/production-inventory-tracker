@@ -41,7 +41,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-054 done, logo wired in; T-055 to T-066 to do) |
+| 4 | Build | in progress | code (T-035 to T-055 done, logo wired in; T-056 to T-066 to do) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: T-055 (request extra material; first the shared line-input cell and readOrderAndStock, #328), then `code-reviewer`.
+v1.2 phase 4: T-056 (complementary orders: list, detail, approve, reject), then `code-reviewer`.
 
 ## Log
 
@@ -162,6 +162,7 @@ v1.2 phase 4: T-055 (request extra material; first the shared line-input cell an
 - 2026-12-13 T-053 (send materials) done: line form with live Warehouse stock (5 stock requests for 500 lines), every row required, confirm dialog listing quantities, refusals under rows, See pending returns, #214 wrong-status message; 500 lines sent as typed. Authorised shared changes: Picker labelledBy and anchor-positioned picker lists in tables (#323), shared LineTable, Dialog Tab trap reaches scroll frames, suite-wide Testing Library wait 10 s with testTimeout 20 s (#325); Edit recipe moved to the line table; order-sending e2e specs run serially in their own projects with cleanup (#324). Approved by `code-reviewer` after one fix round (#322-#325). Vitest 960/960, e2e 78/78, .NET 2,828/2,828. Started T-054.
 - 2026-12-13 Security update (owner Q138, Q139): three .NET DoS advisories of 2026-12-10 (CVE-2026-128145, CVE-2026-133289, CVE-2026-136581) broke the CI build (NU1902/NU1903 with -warnaserror). SDK 10.0.405 installed on the owner's machine; all Microsoft packages, dotnet-ef and the published runtime moved to 10.0.16, with a direct Microsoft.Bcl.Cryptography 10.0.16 override; publish.ps1 refuses older runtimes. Identity 10.0.16's new normalisation limit is handled per Q139: over-long non-ASCII emails are refused at creation (400), get invalid-credentials at sign-in after the dummy check, 401 at change-password, and a clear start-up error (#326). Approved by `code-reviewer`. .NET 2,843/2,843, Vitest 960/960, e2e 78/78. The owner's running v1.1 copy still bundles 10.0.15 (localhost-only, denial-of-service risk only) until it is re-published.
 - 2026-12-13 T-054 (complete an order) done: produced quantity, leftover per line with production-storage figures, reason; the dialog repeats the typed produced quantity; refusals under fields and rows; e2e seeds and completes PRD example A and ends on its exact variances, in the serial order-sending projects. Approved by `code-reviewer` (#327); rulings #328 for the missing stock sentence and shared extraction before T-055. Vitest 973/973, e2e 80/80, .NET 2,843/2,843. Started T-055.
+- 2026-12-14 T-055 (request extra material) done, with #328's opening step: shared LineInputCell and readOrderAndStock, Send materials and Complete order moved onto them unchanged, Complete order's production-storage failure sentence, corrected stockLookup comments. Request extra material sends only filled rows and maps body positions to rows; AC-45.3 proven by cancelling during the form. Approved by `code-reviewer` (#329, #330). Vitest 988/988, e2e 82/82, .NET 2,843/2,843.
 
 ## Follow-ups to route
 
@@ -253,3 +254,7 @@ v1.2 phase 4: T-055 (request extra material; first the shared line-input cell an
 - backend-developer (later, only if such data exists, #326 g): a Manager's role change, deactivation or password reset on an account stored before #326 with a non-ASCII email over 256 UTF-16 code units still gives 500, because Identity re-normalises the email on every save. Such accounts can no longer be created.
 - backend-developer (next touch, nits from the security review): IdentityLookupLimit.cs summary over-promises (Manager role change/deactivate/reset re-normalise a stored email unchecked; accepted gap #326 g); publish.ps1 -RuntimeVersion help should name all three CVEs.
 - owner (decision pending, no rush): re-publish the running v1.1 copy with runtime 10.0.16 now, or wait for the v1.2 release.
+- frontend-developer (next touch of production-orders screens, from the T-055 review): add a test that Complete order (and Send materials) show no stock info box when every stock row loads; test a spaces-only row in Request extra material; optionally derive "all rows empty" from what the loop gathered.
+- tech-lead (wording): docs/03-architecture.md:1057 says real production orders have 1 to 10 lines; that figure is PRD section 5's sales-order test data (corrected in stockLookup.ts).
+- frontend-developer (T-066): RecipeForm.tsx's amount input is a fourth near-copy of LineInputCell; move it onto the shared cell.
+- ux-designer (T-057/T-062): should a line input whose unit sits in its own column also include the unit in aria-describedby? T-062: pass no unit rather than unit='' so the description does not point at an empty span.

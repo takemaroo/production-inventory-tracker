@@ -427,6 +427,20 @@ describe('Complete order (US-43, design 16.9)', { timeout: 30_000 }, () => {
     ]);
   });
 
+  // AC-43.3, architecture 16 (exact decimals): the produced quantity is sent as the typed digits, so "1001.0" reaches
+  // the API as the JSON number 1001.0, never rewritten to 1001 by a JavaScript number. The dialog shows it by F-7.
+  it('AC-43.3: sends a produced quantity typed as "1001.0" with its digits unchanged', async () => {
+    await openForm({ completions: [() => answer(200, completed12)] });
+    const user = await fillAndOpenDialog('1001.0', '4', '0', 'Last bag line jammed');
+    await user.click(confirmButton());
+
+    await screen.findByRole('heading', { level: 1, name: 'Order #12 Completed' });
+    expect(completionBodies()).toEqual([
+      '{"producedQuantity":1001.0,"lines":[{"itemId":3,"leftover":4},{"itemId":4,"leftover":0}],' +
+        '"reason":"Last bag line jammed"}',
+    ]);
+  });
+
   // AC-43.4: 'Refusals follow F-1, for example "A reason is required when leftover is recorded."' Design 16.9: under
   // Reason. In the dialog first, which stays open with "Nothing was changed."; once it is closed at the top of the form
   // (focused) and under Reason; every input kept.
@@ -527,8 +541,9 @@ describe('Complete order (US-43, design 16.9)', { timeout: 30_000 }, () => {
     },
   );
 
-  // Decision #214's pattern, decision #327 c: a material whose stock could not be read shows "-" (read as "none"); the
-  // form still completes, because the API checks the stock.
+  // Decision #214's pattern, decisions #327 c and #328 a: a material whose stock could not be read shows "-" (read as
+  // "none"), and the message area's info box (role="status") says so in #328 a's words; the form still completes,
+  // because the API checks the stock.
   it('decision #327: shows "-" for stock that could not be read, and still completes', async () => {
     await openForm({
       stock: (itemId) => (itemId === 4 ? new Response('', { status: 500 }) : answer(200, stockOf[itemId])),
@@ -536,6 +551,8 @@ describe('Complete order (US-43, design 16.9)', { timeout: 30_000 }, () => {
     });
 
     expect(tableRows().map((row) => row[1])).toEqual(['1,020 kg', '-none']);
+    const sentence = 'Production storage stock could not be loaded. You can still complete; the API checks the stock.';
+    expect(main().getByText(sentence).closest('.msg--info')?.getAttribute('role')).toBe('status');
     const user = await fillAndOpenDialog('1001', '4', '0', 'Last bag line jammed');
     await user.click(confirmButton());
     await screen.findByRole('heading', { level: 1, name: 'Order #12 Completed' });

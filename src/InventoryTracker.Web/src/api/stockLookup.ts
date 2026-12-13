@@ -1,8 +1,8 @@
 /**
  * The current stock of each line on a form (docs/03-architecture.md, part v1.2, section 16 "Live stock per line";
- * decision #232). The send, complementary-send and completion forms and the ship dialog show each line's stock
- * (AC-42.1, US-43, US-47, AC-53.1). They call {@link readStockFor} once when they open; it is never refreshed by
- * itself (F-14).
+ * decision #232). Each form shows one figure of the stock row: the send and complementary-send forms and the ship
+ * dialog the Warehouse stock (AC-42.1, US-47, AC-53.1), the completion form the production storage stock (AC-43.1).
+ * They call {@link readStockFor} once when they open; it is never refreshed by itself (F-14).
  *
  * Two ways to read it, chosen by how many distinct items the form has:
  * - up to {@link perItemReadLimit}: one `GET /stock/{itemId}` per item, at most {@link perItemReadsAtOnce} at a time;
@@ -14,14 +14,19 @@ import { allPagesPageSize } from './paging';
 
 /**
  * Architecture 16 and risk 12: with this many distinct items or fewer, each is read on its own; with more, the stock
- * list is paged. Real orders have 1 to 10 lines (PRD section 5). A judgement, kept in one place on purpose.
+ * list is paged. PRD section 5's "1 to 10 lines" is its test data for sales orders; a production order has one line per
+ * recipe material, and the forms must still work with 500 (the 500-line test of Send materials). A judgement, kept in
+ * one place on purpose.
  */
 export const perItemReadLimit = 10;
 
 /** Architecture 16: at most this many single-item reads run at the same time, so a form does not flood the API. */
 export const perItemReadsAtOnce = 4;
 
-/** Decision #214, design 18.1: shown under a form when any line's stock could not be read. */
+/**
+ * Decision #214, design 18.1: the Warehouse sentence, shown by the send forms and the ship dialog when any line's stock
+ * could not be read. Complete order, which shows production storage, has its own sentence (decision #328 a).
+ */
 export function stockLookupFailedText(action: 'send' | 'ship'): string {
   return `Warehouse stock could not be loaded. You can still ${action}; the API checks the stock.`;
 }

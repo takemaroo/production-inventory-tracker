@@ -1,6 +1,6 @@
 /**
  * Complete order (US-43: AC-43.1 to AC-43.4; design 16.9, 12.4, 12.5, 12.7, 18, 19, 20.3, 20.6; PRD US-19, F-1, F-3,
- * F-4, F-5, F-7; decision #232), at `/production-orders/:number/complete`, for Production and Manager users.
+ * F-4, F-5, F-7; decisions #232, #328), at `/production-orders/:number/complete`, for Production and Manager users.
  *
  * Top to bottom: the back link "Back to order #12"; the title "Complete order #12" with the sub-line "Shredded cheese
  * 1 kg bag, 1,000 Bag ordered" and the InProduction badge; the message area; "Produced quantity" with the product's
@@ -20,39 +20,38 @@
  * never React Router's `useParams()`, which gives the address as typed ("012" instead of "12").
  *
  * The structure is Send materials' (./SendMaterialsScreen.tsx, decision #322), which this screen follows on purpose:
- * one read, rows keyed by the material id, refusals mapped to rows with `rowForPosition`, the dialog's confirm button
- * the only busy one, and `memo`ised rows for long orders.
+ * one read (the shared ./readOrderAndStock.ts), rows keyed by the material id with the shared input cell, refusals
+ * mapped to rows with `rowForPosition`, the dialog's confirm button the only busy one, and `memo`ised rows for long
+ * orders (decision #328 b).
  */
 import { memo, useCallback, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import type { ApiResult } from '../../api/http';
 import type { ExactDecimal } from '../../api/json';
 import {
   completeOrder,
-  readProductionOrder,
   type CompleteOrderRequest,
   type ProductionOrder,
   type ProductionOrderLine,
 } from '../../api/productionOrders';
 import type { StockRow } from '../../api/stock';
-import { readStockFor } from '../../api/stockLookup';
 import { RecordNotFoundScreen } from '../../app/NotFoundScreen';
 import { useRecordNumber } from '../../app/screenParams';
 import { BannerArea, handFlashBanner, useBanner } from '../../components/Banner';
 import { DataTable, type DataTableColumn } from '../../components/DataTable';
 import { Dialog, useDialog } from '../../components/Dialog';
-import { Field, FieldError } from '../../components/Field';
+import { Field } from '../../components/Field';
+import { LineInputCell } from '../../components/LineInputCell';
 import { LineTable, type LineTableColumn } from '../../components/LineTable';
 import { checkDecimal, checksProblem, failureProblem, type FieldMessage, type FormProblem } from '../../components/formChecks';
 import { LoadFailure, LoadingLine } from '../../components/LoadState';
-import { MessageArea } from '../../components/MessageArea';
+import { InfoMessage, MessageArea } from '../../components/MessageArea';
 import { Quantity, SafeText } from '../../components/SafeText';
 import { StatusBadge, statusWords } from '../../components/StatusBadge';
 import { useApiRead } from '../../components/useApiRead';
 import { useSubmit } from '../../components/useSubmit';
 import { NoValue } from '../../format/NoValue';
-import { orderPath, orderText } from './ProductionOrdersScreen';
-import { backToOrderText } from './SendMaterialsScreen';
+import { backToOrderText, orderInSentence, orderPath, orderText } from './ProductionOrdersScreen';
+import { readOrderAndStock } from './readOrderAndStock';
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The texts this screen owns (design 16.9, 18).
@@ -110,10 +109,12 @@ export const completeDialogColumns = { material: 'Material', leftover: 'Leftover
  */
 export const leftoverTableCaption = 'Leftover per material';
 
-/** Design 16.9: an order inside a sentence, "order #12", as in the line table's caption "Materials for order #12". */
-function orderInSentence(number: number): string {
-  return `order #${number}`;
-}
+/**
+ * Decisions #214, #328 a: shown in the message area's info box when any material's production storage stock could not
+ * be read (design 18.1 has the Warehouse sentence of the send forms; the delivery manager gave this one, in its words).
+ */
+export const productionStockFailedText =
+  'Production storage stock could not be loaded. You can still complete; the API checks the stock.';
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Field names and ids.
@@ -146,40 +147,9 @@ function materialCellId(itemId: number): string {
   return `material-${itemId}`;
 }
 
-/** The id and name of a row's input. */
+/** The id and name of a row's input (its message and unit add "-error" and "-unit"). */
 function leftoverInputId(itemId: number): string {
   return `leftover-${itemId}`;
-}
-
-// ---------------------------------------------------------------------------------------------------------------------
-// The read.
-// ---------------------------------------------------------------------------------------------------------------------
-
-/** What the form needs: the order with its lines, and the stock found for its materials. */
-interface CompleteStart {
-  readonly order: ProductionOrder;
-  /** A material with no entry could not be read; its cell shows "-" (decision #214's pattern). */
-  readonly stock: ReadonlyMap<number, StockRow>;
-}
-
-/**
- * Design 16.9: `GET /production-orders/{number}`, then, for an InProduction order, the stock of its materials through
- * `readStockFor` (decision #232: one `GET /stock/{itemId}` each up to 10 materials, otherwise `GET
- * /stock?itemType=RawMaterial` pages of 100, so 500 lines are at most 5 requests). The production storage figure is
- * the stock row's `productionStorage` (AC-43.1). One read, so the screen has one loading line and one failure; the
- * stock read never fails the whole read, a material it could not read is simply missing. An order that is not
- * InProduction needs no stock.
- */
-async function readOrderAndStock(number: number): Promise<ApiResult<CompleteStart>> {
-  const orderRead = await readProductionOrder(number);
-  if (!orderRead.ok) {
-    return orderRead;
-  }
-  const order = orderRead.data;
-  const materialIds = order.lines.map((line) => line.itemId);
-  const stock =
-    order.status === 'InProduction' ? await readStockFor(materialIds, 'RawMaterial') : new Map<number, StockRow>();
-  return { ok: true, status: orderRead.status, data: { order, stock } };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -203,8 +173,9 @@ export function CompleteOrderScreen() {
   const number = useRecordNumber();
 
   // Read once when the screen opens. A form has no Refresh (design 12.6), so the rows are never refilled under the
-  // user's typing.
-  const load = useCallback(() => readOrderAndStock(number), [number]);
+  // user's typing. Design 16.9: the order, then, only for an InProduction order, the stock of its materials, whose
+  // `productionStorage` is the "Production storage now" figure (AC-43.1; ./readOrderAndStock.ts).
+  const load = useCallback(() => readOrderAndStock(number, 'InProduction'), [number]);
   const read = useApiRead(load);
   const { state } = read;
   const start = state.kind === 'loaded' ? state.data : null;
@@ -286,6 +257,8 @@ interface CompleteFormProps {
  *   (the form's history entry is replaced), Completed, with every variance and "Order #12 is now Completed.".
  * - AC-43.4, F-1: a refusal shows "Nothing was changed." and the API's message word for word in the dialog, and once it
  *   is closed at the top of the form and under the field or row the API names; every input stays.
+ * - Decisions #214, #328 a: a material whose stock could not be read shows "-", and the message area says "Production
+ *   storage stock could not be loaded. You can still complete; the API checks the stock.".
  */
 function CompleteForm({ order, stock }: CompleteFormProps) {
   // `useNavigate` is React Router's hook for changing the address from code, here after the completion.
@@ -403,11 +376,15 @@ function CompleteForm({ order, stock }: CompleteFormProps) {
     }
     return byItem;
   }, [shownProblem, order.lines]);
+  // Decisions #214, #328 a: any material whose stock could not be read.
+  const stockMissing = order.lines.some((line) => !stock.has(line.itemId));
 
   return (
     <>
       {/* Design 12.4: the message area under the title. */}
       <MessageArea problem={shownProblem} />
+      {/* Decision #328 a: an info box, as Send materials' (#322 a): nothing the user must act on failed. */}
+      {stockMissing ? <InfoMessage text={productionStockFailedText} /> : null}
       {/* noValidate: the browser's own check bubbles are off; the design's checks and texts are used instead.
           `form--lines`: the line table may be up to 880 px wide while the fields stay at 640 px (design 20.3). */}
       <form className="form form--lines" noValidate onSubmit={checkAndConfirm}>
@@ -540,18 +517,15 @@ interface LeftoverRowProps {
  * the unit beside it and its message under it. Each cell carries its heading in `data-label`, shown above it on a
  * phone.
  *
- * The input is named by the column heading plus the material (`aria-labelledby`, design 19), so a screen reader hears
- * "Leftover Cheese", and is described by its message, then its unit, as `Field` describes a quantity.
+ * The input is the shared `LineInputCell` (src/components/LineInputCell.tsx), named by the column heading plus the
+ * material (`aria-labelledby`, design 19), so a screen reader hears "Leftover Cheese", and described by its message,
+ * then its unit, as `Field` describes a quantity.
  *
  * `memo` (React skips a row whose props are the same objects as at the last draw) keeps a key press to one row on a
  * long order, as Send materials' rows do (decision #322 i).
  */
 const LeftoverRow = memo(function LeftoverRow({ line, index, value, errors, stockRow, onChange }: LeftoverRowProps) {
   const { itemId, unit } = line;
-  const inputId = leftoverInputId(itemId);
-  const errorId = `${inputId}-error`;
-  const unitId = `${inputId}-unit`;
-  const invalid = errors !== undefined && errors.length > 0;
   return (
     <tr role="row">
       <td role="cell" className="lead" id={materialCellId(itemId)} data-label={completeColumns.material}>
@@ -561,29 +535,16 @@ const LeftoverRow = memo(function LeftoverRow({ line, index, value, errors, stoc
       <td role="cell" className="n" data-label={completeColumns.storage}>
         {stockRow !== undefined ? <Quantity value={stockRow.productionStorage} unit={unit} /> : <NoValue />}
       </td>
-      <td role="cell" className="wide" data-label={completeColumns.leftover}>
-        <div className="with-unit">
-          <input
-            // Design 17.5: the number-as-text field, right-aligned, 140 px wide (full width on a phone).
-            className="input input--qty"
-            id={inputId}
-            name={inputId}
-            type="text"
-            // Design 12.7: a phone shows a number pad, and the browser does not reformat what is typed.
-            inputMode="decimal"
-            autoComplete="off"
-            aria-labelledby={`${leftoverColumnId} ${materialCellId(itemId)}`}
-            aria-invalid={invalid ? true : undefined}
-            aria-describedby={invalid ? `${errorId} ${unitId}` : unitId}
-            value={value}
-            onChange={(event) => onChange(index, event.target.value)}
-          />
-          <span className="unit" id={unitId}>
-            <SafeText text={unit} />
-          </span>
-        </div>
-        {invalid ? <FieldError id={errorId} messages={errors} /> : null}
-      </td>
+      <LineInputCell
+        id={leftoverInputId(itemId)}
+        header={completeColumns.leftover}
+        headingId={leftoverColumnId}
+        rowNameId={materialCellId(itemId)}
+        unit={unit}
+        value={value}
+        onChange={(text) => onChange(index, text)}
+        errors={errors}
+      />
     </tr>
   );
 });

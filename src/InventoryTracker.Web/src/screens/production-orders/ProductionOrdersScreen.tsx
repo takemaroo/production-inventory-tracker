@@ -51,6 +51,19 @@ export function orderText(number: number): string {
   return `Order #${number}`;
 }
 
+/**
+ * Design 16.8 to 16.10: an order inside a sentence, "order #12" ("Back to order #12", "Send materials for order #12",
+ * the line tables' caption "Materials for order #12"). Shared by the order forms (decision #328 b).
+ */
+export function orderInSentence(number: number): string {
+  return `order #${number}`;
+}
+
+/** Design 16.8 to 16.10: the order forms' back link, to the order's detail, "Back to order #12". */
+export function backToOrderText(number: number): string {
+  return `Back to ${orderInSentence(number)}`;
+}
+
 /** Design 12.1: the address of one order's detail, `/production-orders/12`. */
 export function orderPath(number: number): string {
   return `${productionOrdersListPath}/${number}`;
