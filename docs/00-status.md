@@ -41,7 +41,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-056 done, logo wired in; T-057 to T-066 to do) |
+| 4 | Build | in progress | code (T-035 to T-057 done, logo wired in; T-058 to T-066 to do) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: T-057 (send a complementary order), then `code-reviewer`.
+v1.2 phase 4: T-058 (leftover returns), then `code-reviewer`.
 
 ## Log
 
@@ -165,6 +165,7 @@ v1.2 phase 4: T-057 (send a complementary order), then `code-reviewer`.
 - 2026-12-14 T-055 (request extra material) done, with #328's opening step: shared LineInputCell and readOrderAndStock, Send materials and Complete order moved onto them unchanged, Complete order's production-storage failure sentence, corrected stockLookup comments. Request extra material sends only filled rows and maps body positions to rows; AC-45.3 proven by cancelling during the form. Approved by `code-reviewer` (#329, #330). Vitest 988/988, e2e 82/82, .NET 2,843/2,843.
 - 2026-12-14 Owner feedback on the running app: menu group labels looked clickable. Fixed as section dividers (design 13.1, decision #331; ux-designer, frontend-developer, code-reviewer approved). Applies to every menu group, including later ones.
 - 2026-12-14 T-056 (complementary orders: list, detail, approve, reject) done: status and order-number filters (#207), detail with the parent product sub-line and #214 fallback, Approve and Reject dialogs (#198), F-11 per role; api/complementaryOrders.ts holds every call including T-057's send; e2e runs in the serial order-sending projects (#332).
+- 2026-12-14 T-057 (send a complementary order) done: six-column line table with Warehouse stock through readStockFor, F-5 dialog, AC-47.2 range refusal under the row, Approved-only form; e2e in the serial order-sending projects (#333). Review nits (one comment word, one #333 sentence) checked by the delivery manager without a second review round.
 
 ## Follow-ups to route
 
@@ -257,7 +258,9 @@ v1.2 phase 4: T-057 (send a complementary order), then `code-reviewer`.
 - owner (decision pending, no rush): re-publish the running v1.1 copy with runtime 10.0.16 now, or wait for the v1.2 release.
 - ux-designer (next mockup touch, optional, from the #331 review): drop the dead `.sidebar > .nav-group:first-child` half of the selector in `design/mockups/app.css`; every mockup puts `.sidebar__phone` first.
 - ux-designer / shared-styles owner (from T-056): in the filter bar, a field showing its error message under it sits about 30 px higher than its neighbours (fields align at the bottom); decide the alignment and fix in `src/styles/` (closed folder).
-- next shared-code opening (from T-056, #332 k): `Fact` and the History table are copied in ComplementaryOrderScreen.tsx and ProductionOrderScreen.tsx; candidates for `src/components/`.
+- next shared-code opening (from T-056, #332 k): `Fact` and the History table are copied in ComplementaryOrderScreen.tsx and ProductionOrderScreen.tsx; candidates for `src/components/`; also SendComplementaryForm copies SendForm (#333 i).
+- T-066 / owner of `src/app/` and `src/styles/` (from the T-057 review): crossing 1024 px (resizing, snapping a window, rotating a tablet) flashes the phone menu over the page for 120 ms and it catches taps meanwhile; cause `app.css` 380-384 transition with allow-discrete. Suggested fix: run the transition only on a closing panel (a class set by Frame.tsx).
+- ux-designer / T-066 (from the T-057 review): at 360 px a long range ("1,019.6 to 1,060.4 kg") likely overflows into the next cell in the phone line grid (shared `.num` nowrap); Send materials too. Not yet tested with real units.
 - frontend-developer (next touch of production-orders screens, from the T-055 review): add a test that Complete order (and Send materials) show no stock info box when every stock row loads; test a spaces-only row in Request extra material; optionally derive "all rows empty" from what the loop gathered.
 - tech-lead (wording): docs/03-architecture.md:1057 says real production orders have 1 to 10 lines; that figure is PRD section 5's sales-order test data (corrected in stockLookup.ts).
 - frontend-developer (T-066): RecipeForm.tsx's amount input is a fourth near-copy of LineInputCell; move it onto the shared cell.
