@@ -41,7 +41,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-055 done, logo wired in; T-056 to T-066 to do) |
+| 4 | Build | in progress | code (T-035 to T-056 done, logo wired in; T-057 to T-066 to do) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: T-056 (complementary orders: list, detail, approve, reject), then `code-reviewer`.
+v1.2 phase 4: T-057 (send a complementary order), then `code-reviewer`.
 
 ## Log
 
@@ -164,6 +164,7 @@ v1.2 phase 4: T-056 (complementary orders: list, detail, approve, reject), then 
 - 2026-12-13 T-054 (complete an order) done: produced quantity, leftover per line with production-storage figures, reason; the dialog repeats the typed produced quantity; refusals under fields and rows; e2e seeds and completes PRD example A and ends on its exact variances, in the serial order-sending projects. Approved by `code-reviewer` (#327); rulings #328 for the missing stock sentence and shared extraction before T-055. Vitest 973/973, e2e 80/80, .NET 2,843/2,843. Started T-055.
 - 2026-12-14 T-055 (request extra material) done, with #328's opening step: shared LineInputCell and readOrderAndStock, Send materials and Complete order moved onto them unchanged, Complete order's production-storage failure sentence, corrected stockLookup comments. Request extra material sends only filled rows and maps body positions to rows; AC-45.3 proven by cancelling during the form. Approved by `code-reviewer` (#329, #330). Vitest 988/988, e2e 82/82, .NET 2,843/2,843.
 - 2026-12-14 Owner feedback on the running app: menu group labels looked clickable. Fixed as section dividers (design 13.1, decision #331; ux-designer, frontend-developer, code-reviewer approved). Applies to every menu group, including later ones.
+- 2026-12-14 T-056 (complementary orders: list, detail, approve, reject) done: status and order-number filters (#207), detail with the parent product sub-line and #214 fallback, Approve and Reject dialogs (#198), F-11 per role; api/complementaryOrders.ts holds every call including T-057's send; e2e runs in the serial order-sending projects (#332).
 
 ## Follow-ups to route
 
@@ -245,7 +246,6 @@ v1.2 phase 4: T-056 (complementary orders: list, detail, approve, reject), then 
 - frontend-developer or tech-lead (T-066): ItemsScreen repeats StockScreen's private type words, filter options and type check; make one shared helper.
 - frontend-developer (T-066 or next touch of screens/items, nits from the T-050 review): test that the item detail's Refresh stays busy while the recipe reloads; optionally test lines added during an in-flight recipe save.
 - frontend-developer (T-053 or T-066): src/api/http.ts fieldErrors comment says the position map is used by every form but one; RecipeForm is a second caller using it for stable keys. Update the comment.
-- frontend-developer (T-056): import the ComplementaryOrder type from src/api/productionOrders.ts (#319 a) rather than declaring it again; use the shared StatusBadge.
 - ux-designer or owner of app.css (small): .line__name (an h3 on the order detail) renders at the browser default 18.72 px, above the 18 px h2; add font-size: inherit. At 768 px the 7-column orders list scrolls inside its frame (design 20.6 says it fits).
 - frontend-developer (next touch of NewProductionOrderScreen, nit): with no finished products, Enter in the lone quantity field shows "Finished product is required." about a hidden picker (nothing is sent); make submit a no-op while noProducts.
 - frontend-developer (next touch of src/app or src/styles): resizing a live page from 1280 to 360 px briefly shows the desktop menu fading over the content (~1.5 s); pages opened at 360 px are clean.
@@ -256,6 +256,8 @@ v1.2 phase 4: T-056 (complementary orders: list, detail, approve, reject), then 
 - backend-developer (next touch, nits from the security review): IdentityLookupLimit.cs summary over-promises (Manager role change/deactivate/reset re-normalise a stored email unchecked; accepted gap #326 g); publish.ps1 -RuntimeVersion help should name all three CVEs.
 - owner (decision pending, no rush): re-publish the running v1.1 copy with runtime 10.0.16 now, or wait for the v1.2 release.
 - ux-designer (next mockup touch, optional, from the #331 review): drop the dead `.sidebar > .nav-group:first-child` half of the selector in `design/mockups/app.css`; every mockup puts `.sidebar__phone` first.
+- ux-designer / shared-styles owner (from T-056): in the filter bar, a field showing its error message under it sits about 30 px higher than its neighbours (fields align at the bottom); decide the alignment and fix in `src/styles/` (closed folder).
+- next shared-code opening (from T-056, #332 k): `Fact` and the History table are copied in ComplementaryOrderScreen.tsx and ProductionOrderScreen.tsx; candidates for `src/components/`.
 - frontend-developer (next touch of production-orders screens, from the T-055 review): add a test that Complete order (and Send materials) show no stock info box when every stock row loads; test a spaces-only row in Request extra material; optionally derive "all rows empty" from what the loop gathered.
 - tech-lead (wording): docs/03-architecture.md:1057 says real production orders have 1 to 10 lines; that figure is PRD section 5's sales-order test data (corrected in stockLookup.ts).
 - frontend-developer (T-066): RecipeForm.tsx's amount input is a fourth near-copy of LineInputCell; move it onto the shared cell.

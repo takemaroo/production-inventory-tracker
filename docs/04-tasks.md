@@ -64,7 +64,7 @@ There is no front end in v1, so every task is owned by `backend-developer` and r
 | T-053 | (v1.2) Send materials | frontend-developer | T-051 | done |
 | T-054 | (v1.2) Complete an order | frontend-developer | T-051 | done |
 | T-055 | (v1.2) Request extra material | frontend-developer | T-051 | done |
-| T-056 | (v1.2) Complementary orders: list, detail, approve, reject | frontend-developer | T-043, T-046 | todo |
+| T-056 | (v1.2) Complementary orders: list, detail, approve, reject | frontend-developer | T-043, T-046 | done |
 | T-057 | (v1.2) Send a complementary order | frontend-developer | T-056 | todo |
 | T-058 | (v1.2) Leftover returns | frontend-developer | T-043, T-046, T-047 | todo |
 | T-059 | (v1.2) Notifications and the unread count | frontend-developer | T-043, T-045 | todo |
