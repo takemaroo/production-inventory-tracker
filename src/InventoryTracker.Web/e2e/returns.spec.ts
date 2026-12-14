@@ -24,6 +24,8 @@ interface Seeded {
   readonly kg: string;
   readonly cheese: string;
   readonly cheeseId: number;
+  /** A raw material whose unit name is 50 characters, the longest the API takes (decision #335's width check). */
+  readonly cream: string;
 }
 
 /**
@@ -51,7 +53,49 @@ async function seed(request: APIRequestContext, tag: string): Promise<Seeded> {
     quantity: 20,
     reason: 'Leftover from order cancelled before completion',
   });
-  return { kg, cheese, cheeseId: item.id };
+  // Decision #335: a unit name of exactly 50 characters (ColumnRules.UnitNameLength), so the picker's suffix
+  // "(#N) · Case of ..." is wider than the filter field's 280 px minimum. 42 characters, then the 8 of the tag.
+  const caseUnit = await post('/api/v1/units', { name: `Case of twenty-four 750 ml glass bottles, ${tag}` });
+  const cream = `Cream ${tag}`;
+  await post('/api/v1/items', { name: cream, type: 'RawMaterial', unitId: caseUnit.id });
+  return { kg, cheese, cheeseId: item.id, cream };
+}
+
+/**
+ * Design 12.8, decision #335: a filter picker holding a chosen record with a 50-character unit, at 1280 and 768 px.
+ * The id and unit "never wrap apart, shrink or hide" and no width may cut the id, so the field grows to hold the whole
+ * suffix: the suffix ends inside the field box, and the field does not overlap Apply filters (the bar wraps instead).
+ * Below 640 px the stacked field is the screen's width, which a 50-character unit can exceed; that is not checked here
+ * (#335 report).
+ */
+async function expectSuffixInsideFilterField(page: Page, material: string) {
+  const picker = page.getByRole('combobox', { name: 'Material' });
+  await picker.fill(material);
+  await picker.press('Enter');
+  await expect(picker).toHaveValue(material);
+  const original = page.viewportSize();
+  for (const width of [1280, 768]) {
+    await page.setViewportSize({ width, height: 720 });
+    const field = await page.locator('.filters .picker__field').boundingBox();
+    const suffix = await page.locator('.filters .picker__id').boundingBox();
+    const apply = await page.getByRole('main').getByRole('button', { name: 'Apply filters' }).boundingBox();
+    if (field === null || suffix === null || apply === null) {
+      throw new Error(`the filter field, its suffix or Apply filters is not on the page at ${width} px`);
+    }
+    expect(suffix.x + suffix.width, `the suffix ends inside its field at ${width} px`).toBeLessThanOrEqual(field.x + field.width);
+    // The input keeps room beside the suffix, so the name shows and a click can still change the choice.
+    await expect(picker, `the input keeps room beside the suffix at ${width} px`).toBeVisible();
+    expect((await picker.boundingBox())?.width ?? 0, `the input's width at ${width} px`).toBeGreaterThan(30);
+    const overlaps =
+      field.x < apply.x + apply.width &&
+      apply.x < field.x + field.width &&
+      field.y < apply.y + apply.height &&
+      apply.y < field.y + field.height;
+    expect(overlaps, `the filter field overlaps Apply filters at ${width} px`).toBe(false);
+  }
+  if (original !== null) {
+    await page.setViewportSize(original);
+  }
 }
 
 /** Phone and desktop, for the dialog's extra check (as the other specs check their dialogs). */
@@ -82,7 +126,9 @@ test.describe('Leftover returns (US-48, design 16.14 to 16.16)', () => {
   // #A of 5 kg of Cheese is waiting for the warehouse."; AC-48.3: the Manager cancels it (red Cancel return, F-5), and the
   // 5 kg is free leftover again ("Free leftover now: 20 kg"). A return of 20 kg is created; its detail passes the check.
   // Then a Warehouse user: Stock shows Warehouse 100 kg and production storage 20 kg; AC-48.1: the list filtered by
-  // status and material (the address) shows the Pending return only, and passes the check; AC-48.3: the Warehouse user
+  // status and material (the address) shows the Pending return only, and passes the check (on the way, design 12.8 and
+  // 16.14, decision #335: the empty filter says "Any material", and a 50-character unit stays inside the field at 1280
+  // and 768 px without covering Apply filters); AC-48.3: the Warehouse user
   // sees Receive but no Cancel return, the dialog passes the check, and receiving shows Received with the banner.
   // AC-48.3's example (AC-22.4): Stock then shows production storage 0 kg and Warehouse 20 kg more, 120 kg.
   test('PRD 18, AC-48.1 to AC-48.4: instruct, refuse, cancel, filter, receive, and the stock moves', async ({
@@ -91,7 +137,7 @@ test.describe('Leftover returns (US-48, design 16.14 to 16.16)', () => {
     browserChecks,
   }) => {
     const tag = randomBytes(4).toString('hex');
-    const { kg, cheese, cheeseId } = await seed(request, tag);
+    const { kg, cheese, cheeseId, cream } = await seed(request, tag);
     const manager = await signInAs(page, request, ['Manager']);
 
     const main = page.getByRole('main');
@@ -180,6 +226,10 @@ test.describe('Leftover returns (US-48, design 16.14 to 16.16)', () => {
     await page.getByLabel('Status').selectOption('Pending');
     const materialFilter = page.getByRole('combobox', { name: 'Material' });
     await expect(materialFilter).toBeEditable();
+    // Design 16.14, decision #335: the empty filter says "Any material".
+    await expect(materialFilter).toHaveAttribute('placeholder', 'Any material');
+    // Design 12.8, decision #335: a long unit's suffix stays inside the field; then the filter is set to the cheese.
+    await expectSuffixInsideFilterField(page, cream);
     await materialFilter.fill(cheese);
     await materialFilter.press('Enter');
     await expect(materialFilter).toHaveValue(cheese);

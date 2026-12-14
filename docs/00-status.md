@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: shared Picker fix before T-061 (placeholder text such as "Any material", wider pickers in filter bars), then T-059.
+v1.2 phase 4: T-059, then `code-reviewer`.
 
 ## Log
 
@@ -167,6 +167,7 @@ v1.2 phase 4: shared Picker fix before T-061 (placeholder text such as "Any mate
 - 2026-12-14 T-056 (complementary orders: list, detail, approve, reject) done: status and order-number filters (#207), detail with the parent product sub-line and #214 fallback, Approve and Reject dialogs (#198), F-11 per role; api/complementaryOrders.ts holds every call including T-057's send; e2e runs in the serial order-sending projects (#332).
 - 2026-12-14 T-057 (send a complementary order) done: six-column line table with Warehouse stock through readStockFor, F-5 dialog, AC-47.2 range refusal under the row, Approved-only form; e2e in the serial order-sending projects (#333). Review nits (one comment word, one #333 sentence) checked by the delivery manager without a second review round.
 - 2026-12-14 T-058 (leftover returns) done: list with status and material filters (AC-42.4 link), New return with "Free leftover now", detail with Receive and Cancel return dialogs; e2e makes leftover through a production-storage adjustment, so it runs in the parallel projects (#334). Review fixes (F-2 create test, untouched-picker filter) re-reviewed and approved.
+- 2026-12-14 Shared Picker fix (#335, authorised before T-061): optional empty text ("Any material" on Returns; T-061 passes "Any customer"/"Any item"), filter-bar pickers keep a 280 px minimum so the bar no longer shifts, input floor 6ch; e2e checks the suffix stays inside the field. Review found a fixed-width overflow; fixed and re-reviewed, approved.
 
 ## Follow-ups to route
 
@@ -260,7 +261,7 @@ v1.2 phase 4: shared Picker fix before T-061 (placeholder text such as "Any mate
 - ux-designer (next mockup touch, optional, from the #331 review): drop the dead `.sidebar > .nav-group:first-child` half of the selector in `design/mockups/app.css`; every mockup puts `.sidebar__phone` first.
 - ux-designer / shared-styles owner (from T-056): in the filter bar, a field showing its error message under it sits about 30 px higher than its neighbours (fields align at the bottom); decide the alignment and fix in `src/styles/` (closed folder).
 - next shared-code opening (from T-056, #332 k): `Fact` and the History table are copied in ComplementaryOrderScreen.tsx and ProductionOrderScreen.tsx; candidates for `src/components/`; also SendComplementaryForm copies SendForm (#333 i); and readRawMaterials in three screens (#334 f).
-- shared code, before T-061 (from the T-058 review): (a) `Picker` has no placeholder, so design 16.14 "Any material" and 16.21 "Any customer"/"Any item" cannot show; (b) a picker in `.filters` is about 200 px wide (`app.css` `.filters .field { min-width: 200px }`), names wrap mid-word and the bar shifts when a material is chosen.
+- ux-designer (from the #335 review, one design question): a picker whose id-and-unit suffix is very wide (about 25+ character unit names; worst case 10-digit id plus 50-character unit) has no good layout. (1) Below 640 px it widens the page past the screen (531 px at 360 px in a filter bar, 479 px elsewhere), against design 20.1; (2) in the open list the name is squeezed to a letter per line; (3) outside filter bars (forms, line tables) the input can still shrink to 0 px, so the chosen name vanishes (filter bars have a 6ch floor, #335). Decide, e.g., let the unit wrap under the id; then route to frontend-developer.
 - T-066 / owner of `src/app/` and `src/styles/` (from the T-057 review): crossing 1024 px (resizing, snapping a window, rotating a tablet) flashes the phone menu over the page for 120 ms and it catches taps meanwhile; cause `app.css` 380-384 transition with allow-discrete. Suggested fix: run the transition only on a closing panel (a class set by Frame.tsx).
 - ux-designer / T-066 (from the T-057 review): at 360 px a long range ("1,019.6 to 1,060.4 kg") likely overflows into the next cell in the phone line grid (shared `.num` nowrap); Send materials too. Not yet tested with real units.
 - frontend-developer (next touch of production-orders screens, from the T-055 review): add a test that Complete order (and Send materials) show no stock info box when every stock row loads; test a spaces-only row in Request extra material; optionally derive "all rows empty" from what the loop gathered.

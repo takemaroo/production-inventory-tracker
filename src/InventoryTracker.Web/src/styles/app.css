@@ -22,7 +22,7 @@
   --surface: #ffffff;       /* header, menu, panels, tables, inputs, dialogs */
   --surface-sunk: #efede7;  /* table headings, row hover, secondary hover */
   --ink: #1c1f1d;           /* all body text */
-  --muted: #5b605c;         /* labels, meta, column headings (6.3:1 on white) */
+  --muted: #5b605c;         /* labels, meta, column headings, a picker's empty text (6.4:1 on white) */
   --line: #dedad1;          /* dividers and panel borders */
   --line-strong: #7a7f7a;   /* input and secondary button borders (4.1:1 on white) */
   --action: #1e6b52;        /* primary button, links, focus ring (6.4:1 with white) */
@@ -250,6 +250,11 @@ select.input { padding-right: var(--s-6); }
 .picker__field input { flex: 1 1 auto; min-width: 0; width: 100%; height: calc(var(--control-h) - 2px); padding: 0; border: 0; background: transparent;
                        color: var(--ink); font: 400 var(--t-body)/var(--t-body-lh) var(--font); text-overflow: ellipsis; }
 .picker__field input:focus-visible { outline: none; }  /* the field box draws the ring */
+/* Decision #335 (design 16.14, 16.21): a filter picker's empty text, "Any material". "::placeholder" is a
+   pseudo-element: it styles the placeholder text the browser draws inside an empty input, not the input itself. It is
+   --muted, the design's grey for secondary text, so it reads as "nothing chosen" beside a chosen name in --ink, and is
+   6.4:1 on the --surface field (WCAG AA asks 4.5:1). The browser's own grey is not a design token. */
+.picker__field input::placeholder { color: var(--muted); }
 .picker__id { flex: none; white-space: nowrap; color: var(--muted); font-size: var(--t-table); font-variant-numeric: tabular-nums; }
 .picker__list { position: absolute; left: 0; right: 0; top: calc(100% + var(--s-1)); z-index: 5;
                 background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: 0 4px 16px rgba(28, 31, 29, .12); padding: var(--s-1) 0; }
@@ -289,6 +294,21 @@ td > .field { margin-bottom: 0; }           /* a picker in a table cell: the row
 .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-4); padding: var(--s-4); margin-bottom: var(--s-4);
            background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
 .filters .field { margin: 0; min-width: 200px; }
+/* Decision #335 (design 12.8, 12.9): a picker in a filter bar is at least 280 px, the width design 12.9 gives a picker
+   in a line table, so its list (exactly as wide as the field) leaves names room to wrap between words, not mid-word.
+   A field in the bar is a flex item sized by its content: its widest content was the input's own default width (about
+   20 characters) plus the chosen record's suffix, so choosing a record widened the field and shifted the bar.
+   "width: 0" takes the input's default width out of that sum; "flex: 1 1 auto" (above) still stretches it over all
+   the room the field has. Now the suffix is what can widen the field, and only when it needs more than 280 px (a
+   long id with a long unit): then the field grows and the bar wraps, rather than the suffix drawing outside the box,
+   because design 12.8 forbids a width that could cut the id, and the id and unit never shrink or hide. "min-width:
+   6ch" (six characters of the input's own font) keeps the input from shrinking to nothing beside such a suffix: with
+   no width left it could not be clicked to change the choice, and the name would not show at all. Six characters is
+   below the room a medium suffix leaves ("(#1234) · Case of 24 bottles"), so those still fit in 280 px. A long name
+   ends in the input's ellipsis. ":has(.picker)" picks the bar's fields that hold a picker, so the Status select keeps
+   its own minimum. On a phone the bar stacks and every field is full width (below). */
+.filters .field:has(.picker) { min-width: 280px; }
+.filters .picker__field input { width: 0; min-width: 6ch; }
 
 /* Tables */
 .list-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-3); margin-bottom: var(--s-3);
@@ -399,6 +419,9 @@ dialog.dialog[open] { animation: dialog-in var(--m-panel) var(--ease); }
   .page-head .actions .btn, .form-actions .btn, .filters .btn { width: 100%; }
   .filters { flex-direction: column; align-items: stretch; }
   .filters .field { min-width: 0; }
+  /* Decision #335: the stacked bar stretches each field to its full width; the 280 px minimum would not fit a narrow
+     phone, so it goes here as every filter field's does. Same specificity as the rule above and later, so it wins. */
+  .filters .field:has(.picker) { min-width: 0; }
   .panel { padding: var(--s-4); }
   .facts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .input--qty { width: 100%; }

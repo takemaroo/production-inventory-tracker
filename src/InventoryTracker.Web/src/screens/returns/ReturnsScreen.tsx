@@ -81,6 +81,9 @@ export const noMatchingReturnsText = 'No returns match these filters.';
 /** Design 16.14: the material filter's label. */
 export const materialFilterLabel = 'Material';
 
+/** Design 16.14: the material filter's empty text: an empty picker is no filter, so any material (decision #335). */
+export const anyMaterialText = 'Any material';
+
 /**
  * F-13, design 12.9, 16.14, 16.15: the raw material pickers' source (`GET /items?type=RawMaterial`, every page), for the
  * list's material filter and New return's picker. Defined once, outside any component, so `useApiRead` sees the same
@@ -324,11 +327,13 @@ export function ReturnsScreen() {
           value={draft.status ?? ''}
           onChange={(value) => setDraft('status', filterReaders.status(value))}
         />
-        {/* Design 16.14: "Material" (picker, raw materials, optional). Its id is the API's name, so the check's message
-            lands under it (design 12.4). With the list closed, Enter submits the filter form (Picker). */}
+        {/* Design 16.14: "Material" (picker, raw materials, optional, "Any material" while empty). Its id is the API's
+            name, so the check's message lands under it (design 12.4). With the list closed, Enter submits the filter
+            form (Picker). */}
         <Picker
           id="itemId"
           label={materialFilterLabel}
+          placeholder={anyMaterialText}
           source={materials}
           pluralNoun="raw materials"
           emptyText={noRawMaterialsText}

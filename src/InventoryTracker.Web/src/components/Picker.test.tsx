@@ -42,13 +42,15 @@ function loaded(records: readonly PickerRecord[]): () => Promise<ApiResult<reado
 interface HarnessProps {
   readonly load: () => Promise<ApiResult<readonly PickerRecord[]>>;
   readonly onSubmit?: () => void;
+  /** The picker's empty text, when the test gives one (decision #335). */
+  readonly placeholder?: string;
 }
 
 /**
  * A form holding one picker, as a screen holds it: the screen reads the records with useApiRead and keeps the value in
  * its state. The chosen id is printed under the form, so a test can see what the screen would send.
  */
-function Harness({ load, onSubmit }: HarnessProps) {
+function Harness({ load, onSubmit, placeholder }: HarnessProps) {
   const source = useApiRead(load);
   const [value, setValue] = useState<PickerValue<PickerRecord>>(emptyPick);
   return (
@@ -62,6 +64,7 @@ function Harness({ load, onSubmit }: HarnessProps) {
         id="itemId"
         label="Raw material"
         hint="Type part of the name or the id."
+        placeholder={placeholder}
         source={source}
         pluralNoun="raw materials"
         emptyText="No raw materials yet. A Manager adds them."
@@ -506,6 +509,42 @@ describe('Picker in a line table (design 19, 20.3; decision #323)', () => {
     expect(screen.getByText('Raw material', { selector: 'label' }).getAttribute('for')).toBe('itemId');
     await userEvent.setup().click(input);
     expect(screen.getByRole('listbox').getAttribute('aria-labelledby')).toBe('itemId-label');
+  });
+});
+
+describe('Picker empty text (design 16.14, 16.21; decision #335)', () => {
+  // Design 16.14: a filter picker shows "Any material" as its empty text. Decision #335: only while nothing is typed
+  // and nothing is chosen; design 19: "A placeholder is never a label", so the visible label stays the name.
+  it('shows the empty text only while the field is empty, never as the name', async () => {
+    const user = userEvent.setup();
+    render(<Harness load={stableLoad} placeholder="Any material" />);
+    const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Raw material' });
+    await waitFor(() => expect(input.readOnly).toBe(false));
+
+    // Empty: shown. The name is still the label's text alone, and the label is still drawn.
+    expect(input.getAttribute('placeholder')).toBe('Any material');
+    expect(screen.getByText('Raw material', { selector: 'label' })).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: /Any material/ })).toBeNull();
+
+    // Typed: gone.
+    await user.type(input, 'chee');
+    expect(input.getAttribute('placeholder')).toBeNull();
+
+    // Chosen: gone.
+    await user.keyboard('{Enter}');
+    expect(chosenId()).toBe('3');
+    expect(input.getAttribute('placeholder')).toBeNull();
+
+    // Emptied again: back.
+    await user.clear(input);
+    expect(chosenId()).toBe('none');
+    expect(input.getAttribute('placeholder')).toBe('Any material');
+  });
+
+  // Every picker built before decision #335 gives no empty text, and draws none.
+  it('draws no empty text when none is given', async () => {
+    const input = await drawPicker();
+    expect(input.getAttribute('placeholder')).toBeNull();
   });
 });
 

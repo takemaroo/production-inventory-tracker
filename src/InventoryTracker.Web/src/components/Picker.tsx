@@ -140,6 +140,12 @@ export interface PickerFieldProps<R extends PickerRecord> {
   readonly id: string;
   /** The line under the field, for example "Active customers only. Type part of the name or the id." (design 18.7). */
   readonly hint?: string;
+  /**
+   * Design 16.14, 16.21 (decision #335): the empty text of an optional filter picker, for example "Any material", shown
+   * greyed inside the field while nothing is chosen and nothing is typed. It says what an empty filter means; it is
+   * never the field's name (design 19: "A placeholder is never a label"), so the visible label stays.
+   */
+  readonly placeholder?: string;
   /** The records, read with `useApiRead` and every page of the list (design 12.9); kept for the life of the screen. */
   readonly source: ApiRead<readonly R[]>;
   /** The records' plural noun for "Loading raw materials..." (design 12.9, 18.1). */
@@ -186,13 +192,15 @@ export interface PickerFieldProps<R extends PickerRecord> {
  *
  * **States** (design 12.9, 17.5): while the records load, the field is read-only and, after 300 ms, the list place says
  * "Loading raw materials..."; if loading fails, the message and Try again are under the field; with no records at all,
- * the screen's sentence replaces the picker.
+ * the screen's sentence replaces the picker. An optional filter picker may show its empty text ("Any material") while
+ * nothing is chosen or typed (design 16.14, decision #335).
  */
 export function Picker<R extends PickerRecord>({
   id,
   label,
   labelledBy,
   hint,
+  placeholder,
   source,
   pluralNoun,
   emptyText,
@@ -365,6 +373,11 @@ export function Picker<R extends PickerRecord>({
             autoComplete="off"
             // Design 12.9, 17.5: read-only while the records load (or after a failed load): nothing to choose yet.
             readOnly={records === null}
+            // Decision #335: the empty text only while the field is empty and nothing is chosen. A browser already
+            // stops drawing a placeholder once the field has text, but it still hands the attribute to assistive
+            // technology; leaving it out once the user types or chooses keeps "Any material" from being announced
+            // beside a chosen "Cheese". The <label> above (or `labelledBy`) stays the name.
+            placeholder={value.text === '' && value.chosen === null ? placeholder : undefined}
             value={value.text}
             ref={ref}
             onChange={(event) => typeText(event.target.value)}

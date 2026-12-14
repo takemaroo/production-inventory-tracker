@@ -223,6 +223,24 @@ describe('Returns (US-48, design 16.14)', () => {
     expect(picker.value).toBe('');
   });
 
+  // Design 16.14: "Material" (picker, raw materials, optional, with "Any material" as its empty text); decision #335.
+  // The label stays the field's name; the empty text goes while a material is chosen and comes back when emptied.
+  it('design 16.14: the empty material filter shows "Any material"', async () => {
+    await openList(['Warehouse'], page(records));
+    const user = userEvent.setup();
+    const picker = await materialPicker();
+
+    expect(picker.getAttribute('placeholder')).toBe('Any material');
+    expect(screen.queryByRole('combobox', { name: /Any material/ })).toBeNull();
+
+    await user.type(picker, 'cheese{Enter}');
+    expect(picker.value).toBe('Cheese');
+    expect(picker.getAttribute('placeholder')).toBeNull();
+
+    await user.clear(picker);
+    expect(picker.getAttribute('placeholder')).toBe('Any material');
+  });
+
   // Design 12.9 (decision #334 b): an `itemId` in the address that is not a raw material (typed by hand) leaves the
   // picker empty. What the field shows is what Apply sends: the empty field is any material, so the id goes.
   it('AC-48.1: an address id that is not a raw material is dropped on Apply, as the empty picker says', async () => {

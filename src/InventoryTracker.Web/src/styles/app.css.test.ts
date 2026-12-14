@@ -182,6 +182,42 @@ describe('design 12.9, 20.3: an open picker list in a line table is not clipped 
   });
 });
 
+describe('decision #335 (design 12.9, 16.14, 16.21): a picker in a filter bar', () => {
+  const phone = blocks('@media (max-width: 639px) {');
+  const everyWidth = outside('@media (max-width: 639px) {');
+
+  // Found in the T-058 review: at 200 px the picker grew when a material was chosen (the input's default width plus
+  // its suffix), shifting the bar, and names wrapped mid-word in its list. Design 12.9's 280 px as a minimum, and the
+  // input's own width out of the field's content width, keep it still unless the suffix alone needs more. Never a
+  // fixed width: design 12.8 forbids any width that could cut the id (the #335 review found a 50-character unit's
+  // suffix drawn over Apply filters at a fixed 280 px). e2e/returns.spec.ts measures that case in Edge and Chrome.
+  it('is at least 280 px from 640 px up, grows only for its suffix, and the other filter fields keep their own width', () => {
+    expect(everyWidth).toContain('.filters .field:has(.picker) { min-width: 280px; }');
+    // The input keeps six characters beside a long suffix, so it can still be clicked (found by e2e/returns.spec.ts).
+    expect(everyWidth).toContain('.filters .picker__field input { width: 0; min-width: 6ch; }');
+    expect(everyWidth).not.toMatch(/\.filters [^{]*\.picker[^{]*\{[^}]*(?<!min-)width: \d+px/);
+    expect(everyWidth).toContain('.filters .field { margin: 0; min-width: 200px; }');
+  });
+
+  // Design 20.2: on a phone the bar stacks and every field is full width. The phone rule has the same specificity as
+  // the 280 px minimum and comes later, so it wins; the phone's min-width reset of every field is unchanged.
+  it('is full width in the stacked phone bar', () => {
+    expect(phone).toContain('.filters { flex-direction: column; align-items: stretch; }');
+    expect(phone).toContain('.filters .field { min-width: 0; }');
+    expect(phone).toContain('.filters .field:has(.picker) { min-width: 0; }');
+    expect(stylesheet.lastIndexOf('.filters .field:has(.picker) { min-width: 0; }')).toBeGreaterThan(
+      stylesheet.indexOf('.filters .field:has(.picker) { min-width: 280px; }'),
+    );
+  });
+
+  // Decision #335: the empty text ("Any material") is the --muted token, 6.4:1 on the --surface field (AA 4.5:1),
+  // not the browser's own grey.
+  it('draws the empty text in --muted', () => {
+    expect(stylesheet).toContain('.picker__field input::placeholder { color: var(--muted); }');
+    expect(stylesheet).toContain('--muted: #5b605c;');
+  });
+});
+
 describe('decisions #278 and #296: the mark is the logo image, not a drawing in CSS', () => {
   // Design 17.1 and brand 4.4: "no gradients anywhere", the logo included. The old mark was three linear-gradient
   // lines on a green tile; the logo task removed it, and this keeps any gradient from coming back.
