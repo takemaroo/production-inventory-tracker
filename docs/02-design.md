@@ -1846,7 +1846,7 @@ One picker component serves items, customers and units: a text field with a list
 
 ## 13. Navigation and menus by role (v1.2) (US-36)
 
-The menu shows exactly the screens of PRD 17.2 that at least one of the user's roles can open, in the order of AC-36.1, in four groups. The group names are plain labels, not headings and not links.
+The menu shows exactly the screens of PRD 17.2 that at least one of the user's roles can open, in the order of AC-36.1, in four groups. The group names are plain labels, not headings and not links, and they must look like section dividers, never like menu entries (13.1).
 
 | Group | Entry | W | P | M | S |
 |-------|-------|:-:|:-:|:-:|:-:|
@@ -1867,6 +1867,29 @@ A group whose entries are all hidden is hidden with them. Examples (AC-36.1): Wa
 - **Current entry:** the entry for the screen open, or for the list a detail or form belongs to (Order #12 marks Production orders), has `aria-current="page"`, a pale green ground, a 3 px green bar on its left edge and bold text, so it does not rely on colour.
 - **Notification count** (AC-49.3, AC-49.5), Manager only, in the header and in the menu entry: "Notifications (3)", or "Notifications" when none are unread. It is `totalCount` of `GET /notifications?unreadOnly=true&pageSize=1`, read on every screen opened and every 60 seconds while signed in, and again after Mark read or Mark all read. The count is not a live region: it does not interrupt a screen reader every minute. A failed refresh keeps the last count and shows nothing; a `401` ends the session (12.3).
 - **Menu panel below 1024 px.** "Menu" in the header is a button with `aria-expanded` and `aria-controls`. It opens a panel over the whole screen: at its top a "Close menu" button, the email and roles, "Change password" and "Sign out"; then the groups, each entry 44 px tall. Focus moves to "Close menu"; Tab stays in the panel; Escape, "Close menu" or choosing an entry closes it, and focus returns to "Menu". It appears in 200 ms with a 6 px drop and closes in 120 ms (none under reduced motion).
+
+### 13.1 Group labels: section dividers, not entries (owner, 2026-12-14, decision #331)
+
+The owner read "Production", "Sales" and "Setup" as menu entries he could click. A group label must read at a glance as the start of a new section. **Every group, including groups added later, uses this treatment;** a new group never gets its own style.
+
+Top to bottom, one group looks like this:
+
+1. **Space above:** 16 px (`--s-4`) between the last entry of the group before and the divider. Entries have no gap between them, so this break is the largest space in the menu.
+2. **Divider:** a 1 px `--line` rule across the full width of the menu's content (the width of an entry row: 200 px in the menu column, the panel width minus the gutters below 1024 px). It belongs to the label, so a hidden group takes its divider with it.
+3. **Space:** 16 px (`--s-4`) from the divider to the label.
+4. **Label:** the group name in `--t-meta` (13 / 18), weight 600, `--muted`, sentence case, written in the markup exactly as in the table above ("Production", "Sales", "Setup"). No capitals-only text and no letter spacing (17.2, brand section 10). It starts at the left edge of the divider, 16 px left of the entry text, so it never lines up with the column of clickable words.
+5. **Space:** 4 px (`--s-1`) from the label to the group's first entry, so the label sits close to the entries it names and far from the ones above.
+6. **Entries:** unchanged (40 px rows, 44 px below 1024 px).
+
+**The label does nothing.** It is a `<p>`, not a link, button or heading; it has no hover ground, no underline, no pointer cursor (`cursor: default`), no focus ring, no `tabindex` and no transition. Tab moves from the last entry of one group to the first entry of the next. Each group's list keeps `aria-labelledby` pointing at its label, so a screen reader announces the group with its list (for example "Production, list, 3 items").
+
+**First thing in the menu.** A label that is the first visible thing in the menu (no ungrouped entries above it) has no divider and no space above it: at the top of the menu column it starts at the column's 16 px padding; in the phone panel it sits 8 px under the account block, whose own bottom line already separates it, so there are never two lines together. Today Stock is ungrouped and every role sees it, so every label has its divider; the exception keeps the rule right if that ever changes.
+
+**Below 1024 px** (the menu panel) the treatment is the same: same divider, same spaces, same 13 px label on the same `--surface` ground. Only the entries grow to 44 px.
+
+**How it stays readable without colour.** The label differs from an entry in size (13 against 15 px), weight, position (16 px further left), the divider above it and the space around it, not only in colour. Contrast: `--muted` `#5b605c` on `--surface` `#ffffff` is 6.4:1 (17.1 rounds it to 6.3:1), above WCAG AA's 4.5:1 for 13 px text, in the column and in the panel alike. The divider is decoration (`--line`, 1.4:1) and carries no meaning on its own. In Windows high-contrast mode the divider is a border, so the system draws it in its own line colour and it stays visible.
+
+Mockup: every screen in `design/mockups/` with a menu, styled by `.nav-group` in `design/mockups/app.css`.
 
 ## 14. User flows by role (v1.2)
 
@@ -2537,7 +2560,7 @@ Every component lists its states. Focus is always the 2 px `--action` outline 2 
 | **Line blocks** | On the order detail: a material's heading, then groups (Plan, Estimate, Sent, Result) of label and right-aligned value pairs. | Groups that do not apply yet are not shown. |
 | **Pager** | "Page 2 of 3", "Previous page", "Next page" (secondary buttons). | each button hidden when there is no such page. |
 | **Direction marker** | "[U+202E]" in 13 px monospace on `--surface-sunk` with a dashed `--line-strong` border. | static. |
-| **Menu** | 13. | entry default, hover, current, focus; panel open and closed below 1024 px. |
+| **Menu** | 13. Entries; group labels with a divider above (13.1), the same for every group. | entry default, hover, current, focus; group label static (no hover, pointer or focus); panel open and closed below 1024 px. |
 
 ### 17.6 Status badges
 

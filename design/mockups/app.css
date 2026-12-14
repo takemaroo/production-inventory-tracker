@@ -94,7 +94,14 @@ main[tabindex="-1"]:focus, .msg[tabindex="-1"]:focus { outline: none; }  /* focu
    It scrolls with the page, like the header. */
 .sidebar { grid-area: nav; background: var(--surface); border-right: 1px solid var(--line); padding: var(--s-4); }
 .sidebar__phone { display: none; }
-.nav-group { font-size: var(--t-meta); line-height: var(--t-meta-lh); font-weight: 600; color: var(--muted); padding: var(--s-4) var(--s-4) var(--s-1); }
+/* Group labels (design 13.1, decision #331): a section divider, never an entry. Every group, including groups added
+   later, uses this: space and a --line rule above, the label flush with the rule's left edge (16 px left of the entry
+   text), muted 13 px, and no hover, pointer or focus. Sentence case, no capitals or letter spacing (brand section 10). */
+.nav-group { margin-top: var(--s-4); padding: var(--s-4) 0 var(--s-1); border-top: 1px solid var(--line);
+             font-size: var(--t-meta); line-height: var(--t-meta-lh); font-weight: 600; color: var(--muted); cursor: default; }
+/* A label that is the first thing in the menu: no rule and no space above. Under the phone panel's account block,
+   whose own bottom line already separates it, it sits 8 px down (that block's margin), never under a second line. */
+.sidebar > .nav-group:first-child, .sidebar__phone + .nav-group { margin-top: 0; padding-top: 0; border-top: 0; }
 .nav a { display: flex; align-items: center; min-height: 40px; padding: 0 var(--s-4); border-radius: var(--r-sm);
          color: var(--ink); text-decoration: none; font-size: var(--t-table); }
 .nav a:hover { background: var(--surface-sunk); color: var(--ink); }

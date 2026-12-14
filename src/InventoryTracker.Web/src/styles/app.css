@@ -113,7 +113,23 @@ main[tabindex="-1"]:focus, .msg[tabindex="-1"]:focus { outline: none; }  /* focu
    It scrolls with the page, like the header. */
 .sidebar { grid-area: nav; background: var(--surface); border-right: 1px solid var(--line); padding: var(--s-4); }
 .sidebar__phone { display: none; }
-.nav-group { font-size: var(--t-meta); line-height: var(--t-meta-lh); font-weight: 600; color: var(--muted); padding: var(--s-4) var(--s-4) var(--s-1); }
+/* Group labels ("Production", "Sales", "Setup"): a section divider, never an entry (design 13.1, decision #331). The
+   owner read the old labels as menu entries he could click, because they sat in the same column as the entry text.
+   Now every group, including any added later, gets: 16 px of space, a 1 px --line rule across the menu's width (a
+   border, so Windows high-contrast mode still draws it), 16 px, the label, then 4 px to its first entry. The label has
+   no side padding, so it starts 16 px left of the entry text (entries have 16 px inside them) and never lines up with
+   the clickable words. It is a <p> (src/app/Menu.tsx): no hover, focus or tab stop, and cursor: default so the
+   pointer shows the arrow, not the text I-beam, over it. Sentence case, no capitals or letter spacing (design 17.2). */
+.nav-group { margin-top: var(--s-4); padding: var(--s-4) 0 var(--s-1); border-top: 1px solid var(--line);
+             font-size: var(--t-meta); line-height: var(--t-meta-lh); font-weight: 600; color: var(--muted); cursor: default; }
+/* Design 13.1: a label that is the first thing in the menu has no rule and no space above it. In this app's markup
+   the phone block (.sidebar__phone) is always the menu's first child, only hidden at 1024 px and wider, and "+"
+   matches the next element in the markup whether the block is shown or not. So this one selector covers both: at the
+   top of the desktop column the label starts at the column's 16 px padding; in the phone panel it sits 8 px under the
+   block's own bottom line (its margin), never under a second line. The mockup's ".sidebar > .nav-group:first-child"
+   is left out because a label can never be the first child here. Today Stock is ungrouped and every role sees it, so
+   this matches nothing yet; it keeps the rule right if that changes. */
+.sidebar__phone + .nav-group { margin-top: 0; padding-top: 0; border-top: 0; }
 .nav a { display: flex; align-items: center; min-height: 40px; padding: 0 var(--s-4); border-radius: var(--r-sm);
          color: var(--ink); text-decoration: none; font-size: var(--t-table); }
 .nav a:hover { background: var(--surface-sunk); color: var(--ink); }

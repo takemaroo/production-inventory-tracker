@@ -86,6 +86,29 @@ describe('AC-36.1: the five menus, exactly and in order', () => {
       'Users',
     ]);
   });
+
+  // Design 13.1, decision #331: a group label is a plain <p> that does nothing: no link or button in it, no tab stop,
+  // so Tab goes from the last entry of one group straight to the first entry of the next. (How it looks, the rule
+  // above it, is the stylesheet's job and was checked by screenshot, not here.) Change password loads no data, so no
+  // screen moves focus while the test tabs (Stock's failed read in this stub would).
+  it('keeps the group labels out of the Tab order', async () => {
+    const user = userEvent.setup();
+    await signInAs(stubs, ['Manager']);
+    openAt('/change-password');
+    await heading('Change your password');
+
+    const nav = screen.getByRole('navigation', { name: 'Main menu' });
+    const labels = nav.querySelectorAll('.nav-group');
+    expect(labels).toHaveLength(3);
+    for (const label of labels) {
+      expect(label.tagName).toBe('P');
+      expect(label.hasAttribute('tabindex')).toBe(false);
+      expect(label.querySelector('a, button')).toBeNull();
+    }
+    within(nav).getByRole('link', { name: 'Notifications' }).focus();
+    await user.tab();
+    expect(document.activeElement).toBe(within(nav).getByRole('link', { name: 'Customers' }));
+  });
 });
 
 describe('AC-36.2: a screen the roles cannot open shows Not allowed, with no data request', () => {

@@ -81,6 +81,17 @@ describe('design 13: the menu panel', () => {
   });
 });
 
+describe('design 13.1 and decision #331: a menu group label is a section divider, not an entry', () => {
+  // Design 13.1: a rule above every label, the arrow pointer, no hover or focus look of its own, the same treatment in
+  // the panel below 1024 px, and no rule on a label that is the first thing in the menu.
+  it('draws a rule above every label at every width and gives it nothing to hover', () => {
+    expect(stylesheet).toMatch(/\.nav-group \{[^}]*border-top: 1px solid var\(--line\);[^}]*cursor: default;/);
+    expect(stylesheet).not.toMatch(/\.nav-group:(hover|focus|active)/);
+    expect(tablet).not.toContain('.nav-group');
+    expect(stylesheet).toContain('.sidebar__phone + .nav-group { margin-top: 0; padding-top: 0; border-top: 0; }');
+  });
+});
+
 describe('design 17.5 and 20.2: the lead cell of a table row', () => {
   // T-043, design 17.5 ("the lead cell bold") and 20.2 (on a phone, the bold first line of the block): bold at every
   // width, also when it is not a link (Stock's item name).
