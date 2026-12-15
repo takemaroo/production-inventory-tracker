@@ -41,7 +41,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-059 done, logo wired in; T-060 to T-066 to do) |
+| 4 | Build | in progress | code (T-035 to T-060 done, logo wired in; T-061 to T-066 to do) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: T-060, then `code-reviewer`.
+v1.2 phase 4: T-061 (sales orders), then `code-reviewer`. T-061 passes "Any customer"/"Any item" to its filter pickers (#335).
 
 ## Log
 
@@ -169,6 +169,7 @@ v1.2 phase 4: T-060, then `code-reviewer`.
 - 2026-12-14 T-058 (leftover returns) done: list with status and material filters (AC-42.4 link), New return with "Free leftover now", detail with Receive and Cancel return dialogs; e2e makes leftover through a production-storage adjustment, so it runs in the parallel projects (#334). Review fixes (F-2 create test, untouched-picker filter) re-reviewed and approved.
 - 2026-12-14 Shared Picker fix (#335, authorised before T-061): optional empty text ("Any material" on Returns; T-061 passes "Any customer"/"Any item"), filter-bar pickers keep a 280 px minimum so the bar no longer shifts, input floor 6ch; e2e checks the suffix stays inside the field. Review found a fixed-width overflow; fixed and re-reviewed, approved.
 - 2026-12-15 T-059 (notifications and the unread count) done: Manager-only count read on every screen opened, every 60 s and after marking, never counted as activity, newest answer wins, 401 ends the session; list with Unread only, Mark read, Mark all read, rows in place. Authorised shared changes (#336 k): nine test-only updates for the count read, a 200 px floor for wide text columns (not empty cells), full-width Mark read on phones, DataTable hiddenHeader. Review found the floor widening empty cells; fixed and re-reviewed, approved. A usage limit interrupted the build once; resumed.
+- 2026-12-15 T-060 (customers) done: list with status filter, detail with notes kept, add and edit (shared CustomerForm, SEC-28 hint), deactivate, reactivate and delete dialogs, delete success to the list; AC-37.4 look-alikes each with its id (#337). Reviewed: approved with no findings.
 
 ## Follow-ups to route
 
@@ -263,6 +264,8 @@ v1.2 phase 4: T-060, then `code-reviewer`.
 - ux-designer / shared-styles owner (from T-056): in the filter bar, a field showing its error message under it sits about 30 px higher than its neighbours (fields align at the bottom); decide the alignment and fix in `src/styles/` (closed folder).
 - next shared-code opening (from T-056, #332 k): `Fact` and the History table are copied in ComplementaryOrderScreen.tsx and ProductionOrderScreen.tsx; candidates for `src/components/`; also SendComplementaryForm copies SendForm (#333 i); and readRawMaterials in three screens (#334 f).
 - ux-designer (from the #335 review, one design question): a picker whose id-and-unit suffix is very wide (about 25+ character unit names; worst case 10-digit id plus 50-character unit) has no good layout. (1) Below 640 px it widens the page past the screen (531 px at 360 px in a filter bar, 479 px elsewhere), against design 20.1; (2) in the open list the name is squeezed to a letter per line; (3) outside filter bars (forms, line tables) the input can still shrink to 0 px, so the chosen name vanishes (filter bars have a 6ch floor, #335). Decide, e.g., let the unit wrap under the id; then route to frontend-developer.
+- frontend-developer (from the T-060 review; T-066 or the next touch of these screens): a long name pushes "(#id)" onto its own line in flex titles, because NameWithId sits directly in `h1.title`: `items/ItemScreen.tsx:145`, `items/EditItemScreen.tsx:97-99`, `items/EditRecipeScreen.tsx:107-109`, `units/UnitScreen.tsx:198-201`. Fix: wrap the title text in one span, as T-060 does.
+- ux-designer (from T-060, optional): (1) an inactive customer shows " (inactive)" after its name next to an Inactive badge (PRD F-10 followed literally, #337 a); a screen reader says "inactive" twice in the title; decide whether the badge alone is enough where status is shown. (2) On phones, emails in half-width facts (e.g. Return's Created by) break mid-word; T-060 made its Created by full width. (3) Design 16.20 gives Notes no length hint; the 500-character limit only appears as the API refusal.
 - T-066 / owner of `src/app/` and `src/styles/` (from the T-057 review): crossing 1024 px (resizing, snapping a window, rotating a tablet) flashes the phone menu over the page for 120 ms and it catches taps meanwhile; cause `app.css` 380-384 transition with allow-discrete. Suggested fix: run the transition only on a closing panel (a class set by Frame.tsx).
 - ux-designer / T-066 (from the T-057 review): at 360 px a long range ("1,019.6 to 1,060.4 kg") likely overflows into the next cell in the phone line grid (shared `.num` nowrap); Send materials too. Not yet tested with real units.
 - frontend-developer (next touch of production-orders screens, from the T-055 review): add a test that Complete order (and Send materials) show no stock info box when every stock row loads; test a spaces-only row in Request extra material; optionally derive "all rows empty" from what the loop gathered.
