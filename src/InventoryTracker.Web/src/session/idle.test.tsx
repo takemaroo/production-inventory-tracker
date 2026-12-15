@@ -42,6 +42,13 @@ async function openStock() {
   return view;
 }
 
+/** How many requests were sent that are not the frame's 60-second unread count read (AC-49.5, T-059). */
+function requestsOtherThanTheCount(): number {
+  return stubs.fetchStub.mock.calls.filter(
+    ([input]) => String(input) !== '/api/v1/notifications?unreadOnly=true&page=1&pageSize=1',
+  ).length;
+}
+
 /** Lets the clock run on, as if no one touched the page. */
 function wait(ms: number) {
   act(() => {
@@ -171,19 +178,24 @@ describe('AC-34.7a: the warning after 14 minutes without activity', () => {
 
   // AC-34.7a: the button closes it and restarts the time; no request is sent (design 12.3). Only the button's click,
   // as a screen reader's "activate" sends it, with no key or pointer event before it.
+  //
+  // The frame reads a Manager's unread count every 60 seconds (AC-49.5, T-059) whatever happens, so over these 28
+  // minutes those reads are the only requests allowed. The press itself sends nothing at all, the count included.
   it('"Stay signed in" closes it, restarts the time and sends nothing', async () => {
     await openStock();
-    const requestsBefore = stubs.fetchStub.mock.calls.length;
+    const otherRequestsBefore = requestsOtherThanTheCount();
     wait(idleWarningAfterMs);
+    const requestsAtTheWarning = stubs.fetchStub.mock.calls.length;
 
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: staySignedInText }));
     });
 
     expect(warning()).toBeNull();
+    expect(stubs.fetchStub.mock.calls.length).toBe(requestsAtTheWarning);
     wait(idleWarningAfterMs - 1);
     expect(warning()).toBeNull();
-    expect(stubs.fetchStub.mock.calls.length).toBe(requestsBefore);
+    expect(requestsOtherThanTheCount()).toBe(otherRequestsBefore);
   });
 
   // AC-34.7a, design 12.3: activity before 14 minutes restarts the time too, so the warning comes 14 minutes after it.

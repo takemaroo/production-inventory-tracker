@@ -127,3 +127,29 @@ describe('design 17.5 and 12.6: cell classes', () => {
     expect(Array.from(linked.container.querySelectorAll('tbody tr')).every((row) => row.classList.contains('row'))).toBe(true);
   });
 });
+
+describe('decision #336: a heading that is read but not shown', () => {
+  // Decision #336 (T-059), as LineTable's Remove column (mockup new-sales-order.html): a column whose controls name
+  // themselves has its heading visually hidden but still read with each cell, and no phone label of its own. Columns
+  // without the option are drawn as before.
+  it('hides the heading from sight only, and gives its cells an empty phone label', () => {
+    const withButton: readonly DataTableColumn<SampleRow>[] = [
+      ...columns,
+      { key: 'mark', header: 'Mark read', hiddenHeader: true, cell: (row) => <button type="button">{`Mark ${row.id}`}</button> },
+    ];
+    render(<DataTable caption="Stock, 2 items" columns={withButton} rows={rows} rowKey={(row) => row.id} />);
+
+    const headings = screen.getAllByRole('columnheader');
+    expect(headings.map((heading) => heading.textContent)).toEqual(['Item', 'Warehouse', 'Message', 'Mark read']);
+    expect(headings[3]?.querySelector('span.vh')?.textContent).toBe('Mark read');
+    // The other headings hold their words directly, as before.
+    expect(headings.slice(0, 3).map((heading) => heading.querySelector('span'))).toEqual([null, null, null]);
+    const firstRow = screen.getAllByRole('row')[1]!;
+    expect(within(firstRow).getAllByRole('cell').map((cell) => cell.getAttribute('data-label'))).toEqual([
+      'Item',
+      'Warehouse',
+      'Message',
+      '',
+    ]);
+  });
+});

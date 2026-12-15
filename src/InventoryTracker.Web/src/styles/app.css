@@ -334,6 +334,20 @@ tr.row:hover { background: #faf9f6; }
 .row-link::after { content: ""; position: absolute; inset: 0; }
 tr.row a:not(.row-link) { position: relative; z-index: 1; }
 td .error { margin-top: var(--s-1); white-space: normal; }
+/* T-059, decision #336 (design 20.2, 20.6: "message wraps; table scrolls if needed"). API text wraps anywhere (.t), so
+   a table with many columns could squeeze its long-text column (Notifications' Message, about 50 px at 768 px) until
+   it broke mid-word, rather than scroll in its frame. A long-text cell keeps at least 200 px (the narrowest column the
+   design names, 20.4's facts and the filter fields), so its words wrap between words and the table scrolls instead.
+   The floor is an empty 200 px block after the text (a "strut"), not min-width on the cell: the browser's table layout
+   treats a cell's min-width like a set width and then gives the table's spare width to the other columns (the Message
+   column lost 60 px at 1280 px, measured in Edge). A strut only raises the narrowest the column may be, so spare width
+   is still shared out by content as before. It has no text, so nothing is read or selected.
+   Only cells of text: a wide cell that holds an input (a line table's quantity or picker) or a button (Mark read) keeps
+   the width its control gives it, and an empty cell (a read row's Mark read cell, decision #336 k) gets no floor, so
+   a column with nothing to wrap does not take 200 px from the text beside it. A pseudo-element is not content, so
+   `:empty` still matches a cell whose only box is this strut. On a phone the cells are blocks the width of the
+   screen, so it is removed below. */
+.table-wrap td.wide:not(:empty):not(:has(input, button))::after { content: ""; display: block; width: 200px; }
 .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s-3); margin-top: var(--s-4); color: var(--muted); font-size: var(--t-table); }
 
 /* Order lines (detail) */
@@ -435,6 +449,12 @@ dialog.dialog[open] { animation: dialog-in var(--m-panel) var(--ease); }
      so a screen reader hears the column heading once (from the heading the cell is tied to), not twice. */
   .stack td::before { content: attr(data-label) / ""; display: block; font-size: var(--t-meta); line-height: var(--t-meta-lh); font-weight: 600; color: var(--muted); }
   .stack td.lead, .stack td.wide { grid-column: 1 / -1; }
+  /* T-059, decision #336: the 200 px floor above is for the scrolling table; a phone block is the screen's width. */
+  .table-wrap td.wide:not(:empty):not(:has(input, button))::after { content: none; }
+  /* T-059, decision #336, design 20.6: "Mark read full width" on a phone. A button that is a full-width cell's whole
+     content fills the cell, as the phone's other action buttons are full width (20.3, 20.4). Today that is only Mark
+     read: a line table's Remove sits in a number cell and stays at the end of its block (20.3). */
+  .stack td.wide > .btn { width: 100%; }
   .stack td.lead::before { content: none; }
   .stack .input--qty { width: 100%; }
 

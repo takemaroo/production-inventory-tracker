@@ -41,7 +41,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-058 done, logo wired in; T-059 to T-066 to do) |
+| 4 | Build | in progress | code (T-035 to T-059 done, logo wired in; T-060 to T-066 to do) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: T-059, then `code-reviewer`.
+v1.2 phase 4: T-060, then `code-reviewer`.
 
 ## Log
 
@@ -168,6 +168,7 @@ v1.2 phase 4: T-059, then `code-reviewer`.
 - 2026-12-14 T-057 (send a complementary order) done: six-column line table with Warehouse stock through readStockFor, F-5 dialog, AC-47.2 range refusal under the row, Approved-only form; e2e in the serial order-sending projects (#333). Review nits (one comment word, one #333 sentence) checked by the delivery manager without a second review round.
 - 2026-12-14 T-058 (leftover returns) done: list with status and material filters (AC-42.4 link), New return with "Free leftover now", detail with Receive and Cancel return dialogs; e2e makes leftover through a production-storage adjustment, so it runs in the parallel projects (#334). Review fixes (F-2 create test, untouched-picker filter) re-reviewed and approved.
 - 2026-12-14 Shared Picker fix (#335, authorised before T-061): optional empty text ("Any material" on Returns; T-061 passes "Any customer"/"Any item"), filter-bar pickers keep a 280 px minimum so the bar no longer shifts, input floor 6ch; e2e checks the suffix stays inside the field. Review found a fixed-width overflow; fixed and re-reviewed, approved.
+- 2026-12-15 T-059 (notifications and the unread count) done: Manager-only count read on every screen opened, every 60 s and after marking, never counted as activity, newest answer wins, 401 ends the session; list with Unread only, Mark read, Mark all read, rows in place. Authorised shared changes (#336 k): nine test-only updates for the count read, a 200 px floor for wide text columns (not empty cells), full-width Mark read on phones, DataTable hiddenHeader. Review found the floor widening empty cells; fixed and re-reviewed, approved. A usage limit interrupted the build once; resumed.
 
 ## Follow-ups to route
 

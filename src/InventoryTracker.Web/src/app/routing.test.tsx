@@ -216,7 +216,10 @@ describe('architecture 17: parameter checks show 16.34 before any request', () =
     expect(screen.getByRole('link', { name: 'Go to Stock' }).getAttribute('href')).toBe('/stock');
     expect(screen.getByRole('navigation', { name: 'Main menu' }).querySelector('[aria-current]')).toBeNull();
     await waitFor(() => expect(document.title).toBe(expectedTitle('Page not found')));
-    expect(stubs.fetchStub).toHaveBeenCalledOnce();
+    // Nothing for the address: after the sign-in, the only request is the frame's own, the Manager's unread count
+    // (AC-49.5, T-059), which every screen the frame draws reads, Page not found included.
+    const afterSignIn = stubs.fetchStub.mock.calls.slice(1).map(([input]) => String(input));
+    expect(new Set(afterSignIn)).toEqual(new Set(['/api/v1/notifications?unreadOnly=true&page=1&pageSize=1']));
   });
 
   // Design 12.1: an address that is not a screen at all is Not found for every role, never Not allowed.

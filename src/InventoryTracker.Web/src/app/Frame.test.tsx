@@ -408,14 +408,17 @@ describe('design 12.2 and 19: skip link, landmarks, footer, language', () => {
     expect(indexPage).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml" />');
   });
 
-  // The frame itself sends nothing: after the sign-in, the only request is the Stock screen's own page (T-043).
-  it('sends no request of its own', async () => {
+  // The frame's only request of its own is a Manager's unread count (AC-49.5, design 13; T-059): after the sign-in,
+  // the requests are the Stock screen's own page (T-043) and that count, nothing else.
+  it('sends no request of its own but the Manager\'s unread count', async () => {
     await openStockAsManager();
 
     const afterSignIn = stubs.fetchStub.mock.calls.slice(1).map(([input]) => String(input));
     // A Set, because StrictMode (as in src/main.tsx) runs each effect twice while testing, so Stock's one read may be
     // sent twice; what matters is that nothing else was asked for.
-    expect(new Set(afterSignIn)).toEqual(new Set(['/api/v1/stock?page=1&pageSize=50']));
+    expect(new Set(afterSignIn)).toEqual(
+      new Set(['/api/v1/stock?page=1&pageSize=50', '/api/v1/notifications?unreadOnly=true&page=1&pageSize=1']),
+    );
   });
 });
 

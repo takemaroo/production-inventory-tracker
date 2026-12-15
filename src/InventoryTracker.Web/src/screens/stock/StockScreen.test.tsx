@@ -465,9 +465,11 @@ describe('design 12.11: loading and load failure', () => {
   it('shows the API message and Try again, then the rows', async () => {
     const user = userEvent.setup();
     await signInAs(stubs, ['Manager']);
+    // Only Stock's own reads are counted: the frame's unread count read (AC-49.5, T-059) must not use up the two failing
+    // answers meant for Stock's first read (sent twice by StrictMode).
     let calls = 0;
-    stubs.fetchStub.mockImplementation(async () =>
-      calls++ < 2
+    stubs.fetchStub.mockImplementation(async (input) =>
+      String(input).startsWith('/api/v1/stock') && calls++ < 2
         ? answer(500, { type: 'about:blank', title: 'Server error', status: 500, code: 'unexpected', detail: 'An unexpected error occurred.' })
         : answer(200, page([cheese])),
     );
@@ -486,8 +488,11 @@ describe('design 12.11: loading and load failure', () => {
   it('moves focus to the main area when Try again succeeds', async () => {
     const user = userEvent.setup();
     await signInAs(stubs, ['Manager']);
+    // Only Stock's own reads are counted, as in the test above (the frame's count read is not Stock's).
     let calls = 0;
-    stubs.fetchStub.mockImplementation(async () => (calls++ < 2 ? answer(502, '') : answer(200, page([cheese]))));
+    stubs.fetchStub.mockImplementation(async (input) =>
+      String(input).startsWith('/api/v1/stock') && calls++ < 2 ? answer(502, '') : answer(200, page([cheese])),
+    );
     openAt('/stock');
     await screen.findByText('The API answered with status 502 and no message. Try again.');
 

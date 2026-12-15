@@ -40,6 +40,12 @@ export interface DataTableColumn<Row> {
   readonly lead?: boolean;
   /** Design 20.2: a long value (description, message) that takes the full width of the block on a phone. */
   readonly wide?: boolean;
+  /**
+   * A heading that is read but not shown, for a column whose controls name themselves ("Mark read: notification 41"),
+   * as `LineTable`'s Remove column (decision #336; mockup new-sales-order.html). A screen reader still hears the
+   * heading with each cell; on a phone the cell has no label of its own, as the mockup's Remove cell.
+   */
+  readonly hiddenHeader?: boolean;
 }
 
 /** The props of {@link DataTable}. */
@@ -77,7 +83,7 @@ export function DataTable<Row>({ caption, columns, rows, rowKey, rowsAreLinks = 
           <tr role="row">
             {columns.map((column) => (
               <th key={column.key} scope="col" role="columnheader" className={column.numeric ? 'n' : undefined}>
-                {column.header}
+                {column.hiddenHeader ? <span className="vh">{column.header}</span> : column.header}
               </th>
             ))}
           </tr>
@@ -88,8 +94,14 @@ export function DataTable<Row>({ caption, columns, rows, rowKey, rowsAreLinks = 
               {columns.map((column) => (
                 // Architecture 18: `data-label` holds the heading, which the stylesheet shows above the value on a
                 // phone. The lead cell's label is not drawn (it is the block's heading), but it is set like every other
-                // cell's, so the rule "every cell has its label" has no exception to remember.
-                <td key={column.key} role="cell" className={cellClass(column)} data-label={column.header}>
+                // cell's, so the rule "every cell has its label" has one exception only: a hidden heading's column, whose
+                // label would repeat the controls' own words (decision #336), has an empty one.
+                <td
+                  key={column.key}
+                  role="cell"
+                  className={cellClass(column)}
+                  data-label={column.hiddenHeader ? '' : column.header}
+                >
                   {column.cell(row)}
                 </td>
               ))}

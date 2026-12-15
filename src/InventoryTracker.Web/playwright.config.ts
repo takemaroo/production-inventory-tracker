@@ -50,6 +50,7 @@ const orderSendingSpecs = [
   '**/request-material.spec.ts',
   '**/complementary-orders.spec.ts',
   '**/send-complementary.spec.ts',
+  '**/notifications.spec.ts',
 ];
 
 /** Edge and Chrome as the two browsers of every run (decisions #247, #277). */

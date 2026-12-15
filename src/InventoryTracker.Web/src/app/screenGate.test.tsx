@@ -28,9 +28,15 @@ vi.mock('../screens/production-orders/ProductionOrderScreen', async () => {
 
 const stubs = stubApiForEachTest();
 
-/** The paths of every request sent after the sign-in. */
+/**
+ * The paths of every request sent after the sign-in, but the frame's: the Manager's unread count (AC-49.5, T-059) is
+ * read by the frame on every screen it draws, so it is not a request of the screen the gate guards.
+ */
 function requestsAfterSignIn(): string[] {
-  return stubs.fetchStub.mock.calls.slice(1).map(([input]) => String(input));
+  return stubs.fetchStub.mock.calls
+    .slice(1)
+    .map(([input]) => String(input))
+    .filter((address) => address !== '/api/v1/notifications?unreadOnly=true&page=1&pageSize=1');
 }
 
 /**

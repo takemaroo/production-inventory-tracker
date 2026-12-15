@@ -213,7 +213,10 @@ function reads(): string[] {
   return fetchStub.mock.calls
     .filter(([, init]) => (init?.method ?? 'GET') === 'GET')
     .map(([input]) => String(input))
-    .filter((address) => !address.includes('/auth/'));
+    .filter((address) => !address.includes('/auth/'))
+    // AC-49.5 (T-059): the frame reads a Manager's unread count on every screen opened; that read is the frame's, not
+    // this screen's, so it is left out and the screen's own reads stay exact.
+    .filter((address) => address !== '/api/v1/notifications?unreadOnly=true&page=1&pageSize=1');
 }
 
 /** Types the quantities, opens the dialog and waits for it. */

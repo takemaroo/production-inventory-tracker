@@ -113,6 +113,40 @@ describe('F-15: a wide table scrolls inside its own frame, never the page', () =
   });
 });
 
+describe('decision #336 (design 20.2, 20.6): a long-text column in a scrolling table', () => {
+  const phone = blocks('@media (max-width: 639px) {');
+  const textCell = '.table-wrap td.wide:not(:empty):not(:has(input, button))::after';
+
+  // Design 20.6, Notifications at 768 px: "message wraps; table scrolls if needed". API text may wrap anywhere, so
+  // without a floor the Message column was squeezed to about 50 px and broke mid-word (T-059, seen in Edge). At every
+  // width outside the phone layout a text cell keeps 200 px, so the table scrolls in its frame instead. The floor is an
+  // empty block (a strut), not min-width on the cell, which the table layout would treat as a set width and so take
+  // the spare width from the message at 1280 px.
+  // T-059 review: an empty wide cell (a read row's Mark read cell) gets no strut, or the Mark read column took 200 px
+  // from Message at 1280 px on every list with a read row.
+  it('keeps a text cell at least 200 px wide in the table with a strut, and leaves empty cells and cells with a control alone', () => {
+    expect(outside('@media (max-width: 1023px) {')).toContain(`${textCell} { content: ""; display: block; width: 200px; }`);
+    expect(stylesheet).not.toMatch(/td\.wide[^{]*\{[^}]*min-width/);
+  });
+
+  // Design 20.2: on a phone each row is a block the screen's width, so the floor is lifted there (a later rule with
+  // the same selector wins).
+  it('lifts the floor in the phone blocks', () => {
+    expect(phone).toContain(`${textCell} { content: none; }`);
+    expect(stylesheet.lastIndexOf(`${textCell} { content: none; }`)).toBeGreaterThan(stylesheet.indexOf(`${textCell} { content: "";`));
+  });
+});
+
+describe('decision #336 (design 20.6): Mark read is full width on a phone', () => {
+  // Design 20.6, Notifications at 360 px: "Mark read full width". Only a button that is a full-width cell's whole
+  // content; a line table's Remove (a number cell) keeps its own width at the end of its block (design 20.3).
+  it('fills a full-width cell with its button below 640 px only', () => {
+    expect(blocks('@media (max-width: 639px) {')).toContain('.stack td.wide > .btn { width: 100%; }');
+    expect(outside('@media (max-width: 639px) {')).not.toContain('td.wide > .btn');
+    expect(stylesheet).not.toMatch(/td\.n[^{]*\.btn[^{]*\{[^}]*width: 100%/);
+  });
+});
+
 describe('PRD section 18 (axe scrollable-region-focusable): the picker list scrolls in its listbox', () => {
   // PRD section 18, decision #314 (found by the T-047 browser check and e2e/receipts.spec.ts): axe reports a scrolling
   // element with nothing in it that takes focus as "scrollable-region-focusable" (serious), unless it is a listbox a
