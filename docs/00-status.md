@@ -41,7 +41,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-060 done, logo wired in; T-061 to T-066 to do) |
+| 4 | Build | in progress | code (T-035 to T-061 done, logo wired in; T-062 to T-066 to do) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: T-061 (sales orders), then `code-reviewer`. T-061 passes "Any customer"/"Any item" to its filter pickers (#335).
+v1.2 phase 4: T-063 (ship a sales order) next, so the interim Ship button gets its dialog; then T-062 (new sales order).
 
 ## Log
 
@@ -170,6 +170,7 @@ v1.2 phase 4: T-061 (sales orders), then `code-reviewer`. T-061 passes "Any cust
 - 2026-12-14 Shared Picker fix (#335, authorised before T-061): optional empty text ("Any material" on Returns; T-061 passes "Any customer"/"Any item"), filter-bar pickers keep a 280 px minimum so the bar no longer shifts, input floor 6ch; e2e checks the suffix stays inside the field. Review found a fixed-width overflow; fixed and re-reviewed, approved.
 - 2026-12-15 T-059 (notifications and the unread count) done: Manager-only count read on every screen opened, every 60 s and after marking, never counted as activity, newest answer wins, 401 ends the session; list with Unread only, Mark read, Mark all read, rows in place. Authorised shared changes (#336 k): nine test-only updates for the count read, a 200 px floor for wide text columns (not empty cells), full-width Mark read on phones, DataTable hiddenHeader. Review found the floor widening empty cells; fixed and re-reviewed, approved. A usage limit interrupted the build once; resumed.
 - 2026-12-15 T-060 (customers) done: list with status filter, detail with notes kept, add and edit (shared CustomerForm, SEC-28 hint), deactivate, reactivate and delete dialogs, delete success to the list; AC-37.4 look-alikes each with its id (#337). Reviewed: approved with no findings.
+- 2026-12-15 T-061 (sales orders: list, detail, cancel) done: Status, Customer ("Any customer", inactive marked) and Item ("Any item") filters combined in the address; detail facts, lines, history; cancel dialog; api/salesOrders.ts holds every call including create and ship (#338). Interim: Ship shows (F-11) but opens nothing until T-063, which runs next; reviewer confirmed it traps nothing and Cancel still works. Review fixes (loading-picker test, two wrappers removed, refusal code, comment) re-reviewed and approved.
 
 ## Follow-ups to route
 
@@ -262,7 +263,7 @@ v1.2 phase 4: T-061 (sales orders), then `code-reviewer`. T-061 passes "Any cust
 - owner (decision pending, no rush): re-publish the running v1.1 copy with runtime 10.0.16 now, or wait for the v1.2 release.
 - ux-designer (next mockup touch, optional, from the #331 review): drop the dead `.sidebar > .nav-group:first-child` half of the selector in `design/mockups/app.css`; every mockup puts `.sidebar__phone` first.
 - ux-designer / shared-styles owner (from T-056): in the filter bar, a field showing its error message under it sits about 30 px higher than its neighbours (fields align at the bottom); decide the alignment and fix in `src/styles/` (closed folder).
-- next shared-code opening (from T-056, #332 k): `Fact` and the History table are copied in ComplementaryOrderScreen.tsx and ProductionOrderScreen.tsx; candidates for `src/components/`; also SendComplementaryForm copies SendForm (#333 i); and readRawMaterials in three screens (#334 f).
+- next shared-code opening (from T-056, #332 k): `Fact` and the History table are copied in ComplementaryOrderScreen.tsx and ProductionOrderScreen.tsx; candidates for `src/components/`; also SendComplementaryForm copies SendForm (#333 i); and readRawMaterials in three screens (#334 f); and the filter-picker logic (`pickForAddress`, `usePickerFilter`) copied between Returns and Sales orders, plus more Fact/History copies (#338 b).
 - ux-designer (from the #335 review, one design question): a picker whose id-and-unit suffix is very wide (about 25+ character unit names; worst case 10-digit id plus 50-character unit) has no good layout. (1) Below 640 px it widens the page past the screen (531 px at 360 px in a filter bar, 479 px elsewhere), against design 20.1; (2) in the open list the name is squeezed to a letter per line; (3) outside filter bars (forms, line tables) the input can still shrink to 0 px, so the chosen name vanishes (filter bars have a 6ch floor, #335). Decide, e.g., let the unit wrap under the id; then route to frontend-developer.
 - frontend-developer (from the T-060 review; T-066 or the next touch of these screens): a long name pushes "(#id)" onto its own line in flex titles, because NameWithId sits directly in `h1.title`: `items/ItemScreen.tsx:145`, `items/EditItemScreen.tsx:97-99`, `items/EditRecipeScreen.tsx:107-109`, `units/UnitScreen.tsx:198-201`. Fix: wrap the title text in one span, as T-060 does.
 - ux-designer (from T-060, optional): (1) an inactive customer shows " (inactive)" after its name next to an Inactive badge (PRD F-10 followed literally, #337 a); a screen reader says "inactive" twice in the title; decide whether the badge alone is enough where status is shown. (2) On phones, emails in half-width facts (e.g. Return's Created by) break mid-word; T-060 made its Created by full width. (3) Design 16.20 gives Notes no length hint; the 500-character limit only appears as the API refusal.
