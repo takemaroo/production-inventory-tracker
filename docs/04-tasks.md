@@ -71,7 +71,7 @@ There is no front end in v1, so every task is owned by `backend-developer` and r
 | T-060 | (v1.2) Customers | frontend-developer | T-043, T-046, T-047 | done |
 | T-061 | (v1.2) Sales orders: list, detail, cancel | frontend-developer | T-043, T-046, T-047 | done |
 | T-062 | (v1.2) New sales order | frontend-developer | T-061 | todo |
-| T-063 | (v1.2) Ship a sales order | frontend-developer | T-061 | todo |
+| T-063 | (v1.2) Ship a sales order | frontend-developer | T-061 | done |
 | T-064 | (v1.2) Users: list and add | frontend-developer | T-043, T-045 | todo |
 | T-065 | (v1.2) User detail: roles, access, password | frontend-developer | T-046, T-064 | todo |
 | T-066 | (v1.2) Close-out: safe text, roles, storage, performance across every screen | frontend-developer | T-048 to T-065 | todo |

@@ -5,7 +5,7 @@
  * The detail pattern: the back link "Back to sales orders"; the title "Sales order #2" with its status badge; the
  * actions the status and the user's roles allow ("Ship", "Cancel sales order"), then Refresh; the banner and the
  * message area; the facts panel; the lines table in the order they were entered; the history table. Cancel sales order
- * opens the F-5 dialog with a required reason. Ship's dialog is T-063's (see the screen below).
+ * opens the F-5 dialog with a required reason; Ship opens the ship dialog of ./ShipDialog.tsx (US-53).
  *
  * The route table (src/app/routes.tsx) imports this component by its file and export name and gives the document
  * title "Sales order #2". The frame has already checked the address and the user's roles before this is drawn
@@ -44,6 +44,7 @@ import { customersListPath } from '../customers/CustomersScreen';
 import { itemTypeWords } from '../items/ItemsScreen';
 import { cancelCannotBeUndoneText, reasonLabel, reasonRequiredText } from '../production-orders/ProductionOrderScreen';
 import { backToSalesOrdersText, OrderCustomer, salesOrdersListPath, salesOrderText } from './SalesOrdersScreen';
+import { ShipDialog } from './ShipDialog';
 
 // ---------------------------------------------------------------------------------------------------------------------
 // F-11: which actions a sales order offers, by its status and the user's roles.
@@ -177,7 +178,7 @@ export function SalesOrderScreen() {
    * F-4, design 18.5: after a successful change, the detail shows the order as the API returned it (with the actions of
    * its new status, which for Shipped and Cancelled are none), the dialog closes, and the banner names the order and
    * the status the API answered with, in the design's words: "Sales order #4 is now Cancelled." (or Shipped.). Cancel
-   * uses it; T-063's ship dialog is given it as its success handler.
+   * uses it; the ship dialog (./ShipDialog.tsx) is given it as its success handler.
    */
   function showSaved(saved: SalesOrder) {
     setShown((previous) => ({ source: previous.source, order: saved }));
@@ -278,8 +279,11 @@ export function SalesOrderScreen() {
         </>
       ) : null}
 
-      {/* T-063 draws the ship dialog (design 16.23, AC-53.1) here, while `dialog.isOpen && action === 'ship'`, with
-          `showSaved` as its success handler. Until then Ship opens nothing. */}
+      {/* AC-53.1, design 16.23: the ship dialog (./ShipDialog.tsx), with this screen's dialog state, so a refusal is
+          copied here when it closes, and `showSaved` as its success handler. */}
+      {dialog.isOpen && action === 'ship' && order !== null ? (
+        <ShipDialog order={order} dialog={dialog} onShipped={showSaved} />
+      ) : null}
 
       {dialog.isOpen && action === 'cancel' && order !== null ? (
         <Dialog
