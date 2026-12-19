@@ -41,7 +41,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-061 and T-063 done, logo wired in; T-062 and T-064 to T-066 to do) |
+| 4 | Build | in progress | code (T-035 to T-063 done, logo wired in; T-064 to T-066 to do) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: T-062 (new sales order), then `code-reviewer`.
+v1.2 phase 4: T-064 (users: list and add), then `code-reviewer`.
 
 ## Log
 
@@ -172,6 +172,8 @@ v1.2 phase 4: T-062 (new sales order), then `code-reviewer`.
 - 2026-12-15 T-060 (customers) done: list with status filter, detail with notes kept, add and edit (shared CustomerForm, SEC-28 hint), deactivate, reactivate and delete dialogs, delete success to the list; AC-37.4 look-alikes each with its id (#337). Reviewed: approved with no findings.
 - 2026-12-15 T-061 (sales orders: list, detail, cancel) done: Status, Customer ("Any customer", inactive marked) and Item ("Any item") filters combined in the address; detail facts, lines, history; cancel dialog; api/salesOrders.ts holds every call including create and ship (#338). Interim: Ship shows (F-11) but opens nothing until T-063, which runs next; reviewer confirmed it traps nothing and Cancel still works. Review fixes (loading-picker test, two wrappers removed, refusal code, comment) re-reviewed and approved.
 - 2026-12-15 T-063 (ship a sales order) done, ahead of T-062 so the interim Ship button opens its dialog: lines with quantity and Warehouse stock (one paged read, at most 5 requests for 500 lines on a 500-item catalogue), optional note, busy until the answer, AC-53.2 refusal in the dialog; e2e ships a 500-line order (answer about 0.5 s, Shipped shown about 0.65 s after the press) (#339). Reviewed: approved.
+- 2026-12-19 T-062 (new sales order) done: active customers only, line table on the shared LineTable with Add line and Remove focus rules, no stock check, AC-52.3 refusals under the second line and under the customer (keyed on the code `customer-inactive`) (#340). Reviewed: approved; three optional nits applied and checked by the delivery manager (typecheck, 80 sales-order tests). A usage limit interrupted the build once; resumed.
+- 2026-12-19 Owner decided not to re-publish v1.1 with runtime 10.0.16; the update comes with the v1.2 release (#341).
 
 ## Follow-ups to route
 
@@ -261,7 +263,6 @@ v1.2 phase 4: T-062 (new sales order), then `code-reviewer`.
 - ux-designer (small, #326): design 7.2 (Users) has no row for "Email must be 256 characters or fewer, counting each emoji and a few rare characters as two." and design 7.4 none for the matching ADMIN_EMAIL start-up message; both were written in the existing patterns.
 - backend-developer (later, only if such data exists, #326 g): a Manager's role change, deactivation or password reset on an account stored before #326 with a non-ASCII email over 256 UTF-16 code units still gives 500, because Identity re-normalises the email on every save. Such accounts can no longer be created.
 - backend-developer (next touch, nits from the security review): IdentityLookupLimit.cs summary over-promises (Manager role change/deactivate/reset re-normalise a stored email unchecked; accepted gap #326 g); publish.ps1 -RuntimeVersion help should name all three CVEs.
-- owner (decision pending, no rush): re-publish the running v1.1 copy with runtime 10.0.16 now, or wait for the v1.2 release.
 - ux-designer (next mockup touch, optional, from the #331 review): drop the dead `.sidebar > .nav-group:first-child` half of the selector in `design/mockups/app.css`; every mockup puts `.sidebar__phone` first.
 - ux-designer / shared-styles owner (from T-056): in the filter bar, a field showing its error message under it sits about 30 px higher than its neighbours (fields align at the bottom); decide the alignment and fix in `src/styles/` (closed folder).
 - next shared-code opening (from T-056, #332 k): `Fact` and the History table are copied in ComplementaryOrderScreen.tsx and ProductionOrderScreen.tsx; candidates for `src/components/`; also SendComplementaryForm copies SendForm (#333 i); and readRawMaterials in three screens (#334 f); and the filter-picker logic (`pickForAddress`, `usePickerFilter`) copied between Returns and Sales orders, plus more Fact/History copies (#338 b).
@@ -271,6 +272,7 @@ v1.2 phase 4: T-062 (new sales order), then `code-reviewer`.
 - ux-designer (from T-063): on a long sales order the ship dialog opens with focus on the note below the table (design 12.5), so "This cannot be undone." and the stock-failure line start out of view (the title and buttons stay visible; screen readers hear the body). Suggest putting the note above the table in 16.23; one-element move in ShipDialog.tsx.
 - tech-lead (from T-063, for the record): "at most 5 stock requests for 500 lines" holds only while the order's items are among the 500 newest items (architecture 16 assumes the PRD's 500 items); a 2,000-item catalogue needs up to 20. A paged read can also skip one row if an item is deleted mid-read (that line shows "-", the API still checks). Low impact.
 - frontend-developer (from the T-063 review, optional nit): no test proves typing in the ship note skips redrawing the 500-row table (memo works today); a React Profiler test would guard it.
+- frontend-developer (from T-062, optional): Remove's focus differs between New sales order (next line's picker, or Add line; #340 b) and Edit recipe (always Add line; #317 d). Align Edit recipe in T-066 if wanted. After a customer-inactive refusal the customer list is not re-read, so the deactivated customer stays offered until the screen reopens (#340 d).
 - delivery manager: watch CI time of the 500-line ship e2e (limit 240 s, about 85 s locally). If it goes above about 180 s on GitHub, run it in Edge only.
 - T-066 / owner of `src/app/` and `src/styles/` (from the T-057 review): crossing 1024 px (resizing, snapping a window, rotating a tablet) flashes the phone menu over the page for 120 ms and it catches taps meanwhile; cause `app.css` 380-384 transition with allow-discrete. Suggested fix: run the transition only on a closing panel (a class set by Frame.tsx).
 - ux-designer / T-066 (from the T-057 review): at 360 px a long range ("1,019.6 to 1,060.4 kg") likely overflows into the next cell in the phone line grid (shared `.num` nowrap); Send materials too. Not yet tested with real units.
