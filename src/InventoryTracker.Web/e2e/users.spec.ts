@@ -1,7 +1,7 @@
 /**
  * Users, the list and Add user, in a real browser (T-064; US-59: AC-59.1 to AC-59.3, AC-59.8; design 16.30, 16.31),
  * through the Release build of the API, in Edge and in Chrome. The test names the criteria it proves. The user's
- * detail (design 16.32) is T-065's; here it is still its placeholder, so only its address is checked.
+ * detail (design 16.32) is tested in e2e/user-detail.spec.ts; here only its address is checked after Add user.
  *
  * Every test here also runs the browser checks of e2e/support/fixtures.ts: it fails on any Content-Security-Policy
  * violation (AC-37.5), console error, or request to another origin (AC-37.8). The refusals the path shows on purpose

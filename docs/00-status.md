@@ -41,7 +41,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-064 done, logo wired in; T-065 and T-066 to do) |
+| 4 | Build | in progress | code (T-035 to T-065 done, logo wired in; T-066 to do) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: T-065 (user detail: roles, access, password), then T-066.
+v1.2 phase 4: T-066 (close-out across every screen), then ponytail-audit, then phase 5 QA.
 
 ## Log
 
@@ -176,6 +176,7 @@ v1.2 phase 4: T-065 (user detail: roles, access, password), then T-066.
 - 2026-12-19 Owner decided not to re-publish v1.1 with runtime 10.0.16; the update comes with the v1.2 release (#341).
 - 2026-12-19 T-064 (users: list and add) done: list with roles and status, Add user with password twice, four role checkboxes in a fieldset, password fields emptied after a refusal or no answer, no password anywhere on screen; api/users.ts holds every user call including T-065's five (#342). Reviewed: approved. The reviewer confirmed in Edge that React 19 mirrors a typed password into the input's `value` attribute (Sign in, Change password, Add user): low risk under the CSP, but "Save page as" and DevTools would show it. Fixed next in the shared Field (#343).
 - 2026-12-19 Shared Field fix (#343, authorised before T-065): a password input no longer gets a React `value` prop, so the typed password never reaches the `value` attribute in the page markup; a layout effect writes the live property; ref forwarding kept. Checked in Edge on Sign in, Change password and Add user (attribute null, not in page content, Sign in still works). Reviewed: approved; caret comment corrected.
+- 2026-12-19 T-065 (user detail: roles, access, password) done, the last screen task: Account, Roles, Password and Access panels with dialogs; own account by email (#205) hides Set password and warns before self-deactivation, which then ends the session through the 401 of a re-read (#344 a); last-manager refusal in the dialog; password fields use the #343 Field. Reviewed: approved; one comment and the matching #344 (e) wording corrected (the ß case).
 
 ## Follow-ups to route
 
@@ -276,7 +277,7 @@ v1.2 phase 4: T-065 (user detail: roles, access, password), then T-066.
 - frontend-developer (from the T-063 review, optional nit): no test proves typing in the ship note skips redrawing the 500-row table (memo works today); a React Profiler test would guard it.
 - frontend-developer (from T-062, optional): Remove's focus differs between New sales order (next line's picker, or Add line; #340 b) and Edit recipe (always Add line; #317 d). Align Edit recipe in T-066 if wanted. After a customer-inactive refusal the customer list is not re-read, so the deactivated customer stays offered until the screen reopens (#340 d).
 - security-reviewer / qa-engineer (from the T-064 review): Edge and Chrome turn a non-ASCII email domain in a `type="email"` field into its xn-- form (typed `ana@café.com`, sent `ana@xn--caf-dma.com`), so Add user stores the xn-- form; an account made outside the screen with a non-ASCII domain (ADMIN_EMAIL, or the API) probably cannot sign in from the screen (inferred, not run). Design-mandated, older than T-064.
-- frontend-developer (T-065, from the T-064 review): the API does not refuse a Manager resetting their own password through `PUT /users/{id}/password`, so the screen must hide that panel for the signed-in user (design 16.32); the detail must call `useBanner()` first so "Added user ..." shows (#342 f); a long non-ASCII email stored before #326 still gives 500 on role change, deactivate or reset.
+- frontend-developer (from the T-065 review, optional): after a password refusal in the Set password dialog, pressing Set password again replaces the API's message with "New password is required." (#344 d), so Go back copies nothing; returning early while the refusal shows would keep it. Small; T-066 or later.
 - delivery manager: watch CI time of the 500-line ship e2e (limit 240 s, about 85 s locally). If it goes above about 180 s on GitHub, run it in Edge only.
 - T-066 / owner of `src/app/` and `src/styles/` (from the T-057 review): crossing 1024 px (resizing, snapping a window, rotating a tablet) flashes the phone menu over the page for 120 ms and it catches taps meanwhile; cause `app.css` 380-384 transition with allow-discrete. Suggested fix: run the transition only on a closing panel (a class set by Frame.tsx).
 - ux-designer / T-066 (from the T-057 review): at 360 px a long range ("1,019.6 to 1,060.4 kg") likely overflows into the next cell in the phone line grid (shared `.num` nowrap); Send materials too. Not yet tested with real units.

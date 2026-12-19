@@ -9,9 +9,10 @@ import { answer, currentAddress, expectedTitle, openAt, signInAs, stubApiForEach
 // front end is drawn at /users/new (router, frame, session, the real request function); the API is a stubbed fetch,
 // never a real network. Every password here is made up for the test.
 
-// vi.mock swaps the user detail's module for this test file only. The real one is T-065's placeholder, which does not
-// take the flash banner; this stand-in takes and shows it exactly as a record screen does (useBanner, BannerArea), so
-// the tests see the banner Add user hands to the detail's own path.
+// vi.mock swaps the user detail's module for this test file only, so these tests stay about Add user alone: the real
+// detail would read the user and draw its panels. The stand-in takes and shows the flash exactly as a record screen
+// does (useBanner, BannerArea), so the tests see the banner Add user hands to the detail's own path. The real hand-over,
+// from this form into the real detail, is proven in UserScreen.test.tsx (decision #342 f).
 vi.mock('./UserScreen', async () => {
   const { BannerArea, useBanner } = await import('../../components/Banner');
   return {
