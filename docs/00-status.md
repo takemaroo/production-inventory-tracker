@@ -41,7 +41,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-063 done, logo wired in; T-064 to T-066 to do) |
+| 4 | Build | in progress | code (T-035 to T-064 done, logo wired in; T-065 and T-066 to do) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: T-064 (users: list and add), then `code-reviewer`.
+v1.2 phase 4: shared Field fix so password inputs never hold the password in the page markup (#343), then T-065 (user detail), then T-066.
 
 ## Log
 
@@ -174,6 +174,7 @@ v1.2 phase 4: T-064 (users: list and add), then `code-reviewer`.
 - 2026-12-15 T-063 (ship a sales order) done, ahead of T-062 so the interim Ship button opens its dialog: lines with quantity and Warehouse stock (one paged read, at most 5 requests for 500 lines on a 500-item catalogue), optional note, busy until the answer, AC-53.2 refusal in the dialog; e2e ships a 500-line order (answer about 0.5 s, Shipped shown about 0.65 s after the press) (#339). Reviewed: approved.
 - 2026-12-19 T-062 (new sales order) done: active customers only, line table on the shared LineTable with Add line and Remove focus rules, no stock check, AC-52.3 refusals under the second line and under the customer (keyed on the code `customer-inactive`) (#340). Reviewed: approved; three optional nits applied and checked by the delivery manager (typecheck, 80 sales-order tests). A usage limit interrupted the build once; resumed.
 - 2026-12-19 Owner decided not to re-publish v1.1 with runtime 10.0.16; the update comes with the v1.2 release (#341).
+- 2026-12-19 T-064 (users: list and add) done: list with roles and status, Add user with password twice, four role checkboxes in a fieldset, password fields emptied after a refusal or no answer, no password anywhere on screen; api/users.ts holds every user call including T-065's five (#342). Reviewed: approved. The reviewer confirmed in Edge that React 19 mirrors a typed password into the input's `value` attribute (Sign in, Change password, Add user): low risk under the CSP, but "Save page as" and DevTools would show it. Fixed next in the shared Field (#343).
 
 ## Follow-ups to route
 
@@ -273,6 +274,8 @@ v1.2 phase 4: T-064 (users: list and add), then `code-reviewer`.
 - tech-lead (from T-063, for the record): "at most 5 stock requests for 500 lines" holds only while the order's items are among the 500 newest items (architecture 16 assumes the PRD's 500 items); a 2,000-item catalogue needs up to 20. A paged read can also skip one row if an item is deleted mid-read (that line shows "-", the API still checks). Low impact.
 - frontend-developer (from the T-063 review, optional nit): no test proves typing in the ship note skips redrawing the 500-row table (memo works today); a React Profiler test would guard it.
 - frontend-developer (from T-062, optional): Remove's focus differs between New sales order (next line's picker, or Add line; #340 b) and Edit recipe (always Add line; #317 d). Align Edit recipe in T-066 if wanted. After a customer-inactive refusal the customer list is not re-read, so the deactivated customer stays offered until the screen reopens (#340 d).
+- security-reviewer / qa-engineer (from the T-064 review): Edge and Chrome turn a non-ASCII email domain in a `type="email"` field into its xn-- form (typed `ana@café.com`, sent `ana@xn--caf-dma.com`), so Add user stores the xn-- form; an account made outside the screen with a non-ASCII domain (ADMIN_EMAIL, or the API) probably cannot sign in from the screen (inferred, not run). Design-mandated, older than T-064.
+- frontend-developer (T-065, from the T-064 review): the API does not refuse a Manager resetting their own password through `PUT /users/{id}/password`, so the screen must hide that panel for the signed-in user (design 16.32); the detail must call `useBanner()` first so "Added user ..." shows (#342 f); a long non-ASCII email stored before #326 still gives 500 on role change, deactivate or reset.
 - delivery manager: watch CI time of the 500-line ship e2e (limit 240 s, about 85 s locally). If it goes above about 180 s on GitHub, run it in Edge only.
 - T-066 / owner of `src/app/` and `src/styles/` (from the T-057 review): crossing 1024 px (resizing, snapping a window, rotating a tablet) flashes the phone menu over the page for 120 ms and it catches taps meanwhile; cause `app.css` 380-384 transition with allow-discrete. Suggested fix: run the transition only on a closing panel (a class set by Frame.tsx).
 - ux-designer / T-066 (from the T-057 review): at 360 px a long range ("1,019.6 to 1,060.4 kg") likely overflows into the next cell in the phone line grid (shared `.num` nowrap); Send materials too. Not yet tested with real units.
