@@ -33,7 +33,8 @@ test.describe('Users (US-59, design 16.30 and 16.31)', () => {
   // check at the four sizes with the messages shown); a user with two roles is added and their detail opens. AC-59.3:
   // a weak password and a taken email are refused word for word, both password fields emptied. AC-59.1 again: the new
   // user is listed with exactly the roles chosen, and no password is anywhere in the page. AC-59.8: a Seller has no
-  // Users entry and typing the address gives Not allowed, with no user requested.
+  // Users entry and typing the address gives Not allowed, with no user requested. Decision #343: a typed password is
+  // never in an input's `value` attribute, while typing or after a failed on-screen check.
   test('PRD 18, AC-59.1 to AC-59.3, AC-59.8: list, add with checks and refusals, Not allowed', async ({
     page,
     request,
@@ -74,12 +75,22 @@ test.describe('Users (US-59, design 16.30 and 16.31)', () => {
     const newEmail = `new.user.${tag}@example.com`;
     const goodPassword = `Pw-${randomBytes(9).toString('base64url')}-Aa1`;
     await email.fill(newEmail);
-    await password.fill(goodPassword);
+    // Decision #343: typed key by key, the password stays out of the page markup: the input has no `value` attribute
+    // (null or empty), only its live property holds the text.
+    await password.pressSequentially(goodPassword);
+    expect((await password.getAttribute('value')) ?? '', '#343: no password in the value attribute while typing').toBe('');
     await again.fill(`${goodPassword}x`);
     await addButton.click();
     await expect(messages).toHaveText('!The passwords do not match.At least one role is required.');
     await expect(page.locator('#passwordAgain-error')).toHaveText('The passwords do not match.');
     await expect(page.locator('#roles-error')).toHaveText('At least one role is required.');
+    // Decision #343: a failed on-screen check keeps what was typed (#262 a), but still not in the markup: the fields
+    // hold their text, and neither attribute nor the saved page (what "Save page as" writes) contains it.
+    await expect(password).toHaveValue(goodPassword);
+    await expect(again).toHaveValue(`${goodPassword}x`);
+    expect((await password.getAttribute('value')) ?? '', '#343: password attribute after the check').toBe('');
+    expect((await again.getAttribute('value')) ?? '', '#343: second password attribute after the check').toBe('');
+    expect(await page.content(), '#343: the page markup after the check').not.toContain(goodPassword);
     await expectAccessibleAtEverySize(page, 'Add user, with the checks shown');
     expect(
       browserChecks.requests.filter((line) => line.startsWith('POST ') && line.endsWith('/api/v1/users')),

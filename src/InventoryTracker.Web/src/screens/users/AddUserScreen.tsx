@@ -9,12 +9,12 @@
  * **Passwords stay out of sight** (AC-59.1, AC-03.4). Both password inputs are `type="password"`, so the browser shows
  * dots, and `autocomplete="new-password"`, so a password manager offers to make one rather than filling in the
  * Manager's own. What is typed is held in this screen's React state: it is sent once, in the request body, and is
- * never put in the address, a banner, a message or a log line. One known exception: React also writes a controlled
- * input's value into the input's `value` attribute in the page markup, so the password sits there (never shown, the
- * field draws dots) while it is typed and after a failed on-screen check, until the field is emptied. That comes from
- * the shared `Field` (src/components/Field.tsx), which Sign in and Change password use too, and is being fixed in a
- * separate shared change. After any answer that is not a success, both fields are emptied (design 16.31); after a
- * success the screen is replaced by the user's detail, and its state goes with it.
+ * never put in the address, a banner, a message or a log line. Nor is it put in the page markup: React would normally
+ * copy a controlled input's text into its `value` attribute, but the shared `Field` (src/components/Field.tsx) gives a
+ * password input no `value` and sets only its live property (decision #343), so "Save page as" or DevTools never see
+ * the password, even while it is typed or kept after a failed on-screen check. After any answer that is not a success,
+ * both fields are emptied (design 16.31); after a success the screen is replaced by the user's detail, and its state
+ * goes with it.
  *
  * The route table (src/app/routes.tsx) imports this component by its file and export name and gives the document
  * title "Add a user". The frame has already checked the address and the user's roles before this is drawn

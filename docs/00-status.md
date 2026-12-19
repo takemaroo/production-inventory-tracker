@@ -52,7 +52,7 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 
 ## Next step
 
-v1.2 phase 4: shared Field fix so password inputs never hold the password in the page markup (#343), then T-065 (user detail), then T-066.
+v1.2 phase 4: T-065 (user detail: roles, access, password), then T-066.
 
 ## Log
 
@@ -175,6 +175,7 @@ v1.2 phase 4: shared Field fix so password inputs never hold the password in the
 - 2026-12-19 T-062 (new sales order) done: active customers only, line table on the shared LineTable with Add line and Remove focus rules, no stock check, AC-52.3 refusals under the second line and under the customer (keyed on the code `customer-inactive`) (#340). Reviewed: approved; three optional nits applied and checked by the delivery manager (typecheck, 80 sales-order tests). A usage limit interrupted the build once; resumed.
 - 2026-12-19 Owner decided not to re-publish v1.1 with runtime 10.0.16; the update comes with the v1.2 release (#341).
 - 2026-12-19 T-064 (users: list and add) done: list with roles and status, Add user with password twice, four role checkboxes in a fieldset, password fields emptied after a refusal or no answer, no password anywhere on screen; api/users.ts holds every user call including T-065's five (#342). Reviewed: approved. The reviewer confirmed in Edge that React 19 mirrors a typed password into the input's `value` attribute (Sign in, Change password, Add user): low risk under the CSP, but "Save page as" and DevTools would show it. Fixed next in the shared Field (#343).
+- 2026-12-19 Shared Field fix (#343, authorised before T-065): a password input no longer gets a React `value` prop, so the typed password never reaches the `value` attribute in the page markup; a layout effect writes the live property; ref forwarding kept. Checked in Edge on Sign in, Change password and Add user (attribute null, not in page content, Sign in still works). Reviewed: approved; caret comment corrected.
 
 ## Follow-ups to route
 

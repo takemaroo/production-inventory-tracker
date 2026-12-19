@@ -1,7 +1,7 @@
 /**
  * A labelled text field with its hint and its error message (design 12.4, 17.5, 18.7 and 19; PRD F-1, section 18).
  */
-import type { Ref } from 'react';
+import { useCallback, useLayoutEffect, useRef, type Ref } from 'react';
 import { SafeText } from './SafeText';
 
 /** The props of {@link Field}. */
@@ -53,6 +53,17 @@ export interface FieldProps {
  * that; each key press calls `onChange`, the screen stores the new text, and React draws it. So the screen always
  * knows the input, and can keep it after a refusal or empty a password field (F-1, row 84) by changing its state.
  *
+ * **A password field is the exception** (decision #343). An input has two "values". The `value` *property* is what the
+ * field holds now, live in the browser's memory. The `value` *attribute* is part of the page markup (`<input
+ * value="...">`), and only says what the field starts with. When a controlled input is given `value`, React writes it
+ * to both: the property, so the field shows it, and also the attribute ("attribute syncing", kept for old browser
+ * quirks). For a password that puts the typed text into the markup, where "Save page as" writes it to a file in plain
+ * text, DevTools shows it, and a style rule like `input[type=password][value^="a"]` can test it letter by letter. So a
+ * password input is not given `value` at all: React then never touches the attribute. What the screen holds is put
+ * into the property directly (see the layout effect below), and typing, autofill and password managers still reach
+ * the screen through `onChange`, which React calls on every `input` event whether or not `value` is given. The screen
+ * uses the field exactly as any other (`value`, `onChange`); only this component knows the difference.
+ *
  * **When the field has a message** (F-1, design 12.4, 19):
  *
  * - `aria-invalid="true"` tells assistive technology the value was not accepted; the stylesheet draws the 2 px red
@@ -90,11 +101,46 @@ export function Field({
   const describedBy = [hasErrors ? errorId : null, hasUnit ? unitId : null, hint !== undefined ? hintId : null].filter(
     (part) => part !== null,
   );
+
+  // Decision #343: a one-line password input gets no `value` prop, so React never writes the password into the
+  // markup (see the comment above the component). Every other field stays an ordinary controlled input.
+  const secret = type === 'password' && !multiline;
+  const input = useRef<HTMLInputElement>(null);
+
+  // A password input needs its own handle on the element (to set its property), but the screen may pass a ref too
+  // (to move focus into the field). A "callback ref" is a function React calls with the element when it is put in the
+  // page, and with null when it is taken out; this one hands the element to both. useCallback keeps the same function
+  // between draws: a new function each draw would make React detach and re-attach the ref every time.
+  const keepInput = useCallback(
+    (element: HTMLInputElement | null) => {
+      input.current = element;
+      if (typeof ref === 'function') {
+        ref(element);
+      } else if (ref) {
+        ref.current = element;
+      }
+    },
+    [ref],
+  );
+
+  // **useLayoutEffect** runs right after React has changed the page, in the same step, before the browser draws it
+  // (a plain useEffect may run later, after the browser has drawn). So when the screen empties a password field after
+  // a refusal, the field is empty on the very next frame, never briefly showing the old dots. Writing the `value`
+  // property never touches the attribute. While the user types, the property already holds what the screen was just
+  // told, so it is written only when it differs: today's browsers leave the caret alone for the same text, but some
+  // older ones moved it to the end, and React's own inputs skip the write for the same reason.
+  // shortcut: a screen that refuses a keystroke (keeps its old value) would not snap a password field back as a
+  // controlled input does; no password screen filters what is typed, upgrade if one ever does.
+  useLayoutEffect(() => {
+    if (secret && input.current !== null && input.current.value !== value) {
+      input.current.value = value;
+    }
+  }, [secret, value]);
+
   // The attributes a one-line input and a text area share.
   const shared = {
     id,
     name: id,
-    value,
     'aria-invalid': hasErrors ? true : undefined,
     'aria-describedby': describedBy.length > 0 ? describedBy.join(' ') : undefined,
   } as const;
@@ -102,6 +148,7 @@ export function Field({
     <textarea
       className="input"
       {...shared}
+      value={value}
       spellCheck={spellCheck}
       onChange={(event) => onChange(event.target.value)}
     />
@@ -110,12 +157,15 @@ export function Field({
       // Design 17.5: a quantity is the number-as-text field, right-aligned and 140 px wide (full width on a phone).
       className={unit !== undefined ? 'input input--qty' : 'input'}
       {...shared}
+      // Decision #343: undefined for a password (React leaves the attribute alone), the screen's text for the rest.
+      // A field's type never changes while it is shown, so React never sees it switch between the two.
+      value={secret ? undefined : value}
       type={type}
       autoComplete={autoComplete}
       inputMode={inputMode}
       spellCheck={spellCheck}
       onChange={(event) => onChange(event.target.value)}
-      ref={ref}
+      ref={secret ? keepInput : ref}
     />
   );
 
