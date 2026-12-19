@@ -41,18 +41,18 @@ Status values: `not started`, `in progress`, `waiting on owner`, `done`.
 | 1 | Discovery | done | `docs/01-prd.md` (Version 1.2 part, sections 14-20) |
 | 2 | Design | done | `docs/02-design.md` (sections 11-22), `design/mockups/` |
 | 3 | Architecture | done | `docs/03-architecture.md` (Version 1.2 part), `docs/04-tasks.md` (T-036 to T-066), front-end skeleton in `src/InventoryTracker.Web/`; approved by owner 2026-11-28 |
-| 4 | Build | in progress | code (T-035 to T-065 done, logo wired in; T-066 to do) |
+| 4 | Build | in progress | code (T-035 to T-066 done, logo wired in; fix round for the T-066 findings to do) |
 | 5 | QA | not started | |
 | 6 | Security | not started | |
 | 7 | Release | not started | |
 
 ## Waiting on the owner
 
-- nothing
+- T-066 findings (2026-12-19): Q1 fix the 450-line Send materials / Complete order slowness before QA (recommended) or move it to Later; Q2 fix the slow first requests after API start in the same round (recommended); Q3 run the opt-in performance check locally during QA and before each release, not in CI (recommended).
 
 ## Next step
 
-v1.2 phase 4: T-066 (close-out across every screen), then ponytail-audit, then phase 5 QA.
+v1.2 phase 4: owner answers Q1-Q3 on the T-066 findings, then one fix round (T-066 defects plus the queued follow-ups below), then ponytail-audit, then phase 5 QA.
 
 ## Log
 
@@ -177,6 +177,7 @@ v1.2 phase 4: T-066 (close-out across every screen), then ponytail-audit, then p
 - 2026-12-19 T-064 (users: list and add) done: list with roles and status, Add user with password twice, four role checkboxes in a fieldset, password fields emptied after a refusal or no answer, no password anywhere on screen; api/users.ts holds every user call including T-065's five (#342). Reviewed: approved. The reviewer confirmed in Edge that React 19 mirrors a typed password into the input's `value` attribute (Sign in, Change password, Add user): low risk under the CSP, but "Save page as" and DevTools would show it. Fixed next in the shared Field (#343).
 - 2026-12-19 Shared Field fix (#343, authorised before T-065): a password input no longer gets a React `value` prop, so the typed password never reaches the `value` attribute in the page markup; a layout effect writes the live property; ref forwarding kept. Checked in Edge on Sign in, Change password and Add user (attribute null, not in page content, Sign in still works). Reviewed: approved; caret comment corrected.
 - 2026-12-19 T-065 (user detail: roles, access, password) done, the last screen task: Account, Roles, Password and Access panels with dialogs; own account by email (#205) hides Set password and warns before self-deactivation, which then ends the session through the 401 of a re-read (#344 a); last-manager refusal in the dialog; password fields use the #343 Field. Reviewed: approved; one comment and the matching #344 (e) wording corrected (the ß case).
+- 2026-12-19 T-066 (close-out across every screen) done: e2e/close-out/ checks safe text on every screen and dialog (AC-37.1, 37.8), each role's menu and refused addresses with no API request (AC-36.1, 36.2), empty browser storage after work and sign-out (AC-34.5), every screen at four sizes with axe, CSP and a 200% zoom reach check (PRD 18, F-15), and an opt-in section 5 performance check on its own seeded API (#345 to #347). Sign-in and pickers meet their limits; the screens 95th percentile fails (6.5 to 7.7 s against 2 s) on 450-line Send materials and Complete order, marked test.fixme. scripts\test.ps1 passed (exit 0; e2e 130 passed, 6 skipped). Reviewed: approved after three rounds (bounded menu step, comments, zoom check per line piece for wrapped links).
 
 ## Follow-ups to route
 
@@ -285,3 +286,8 @@ v1.2 phase 4: T-066 (close-out across every screen), then ponytail-audit, then p
 - tech-lead (wording): docs/03-architecture.md:1057 says real production orders have 1 to 10 lines; that figure is PRD section 5's sales-order test data (corrected in stockLookup.ts).
 - frontend-developer (T-066): RecipeForm.tsx's amount input is a fourth near-copy of LineInputCell; move it onto the shared cell.
 - ux-designer (T-057/T-062): should a line input whose unit sits in its own column also include the unit in aria-describedby? T-062: pass no unit rather than unit='' so the description does not point at an empty span.
+- backend-developer + tech-lead (T-066, #346 e; owner Q1): Send materials and Complete order on a 450-line order take 4 to 12 s against the 2 s screen limit. GET /production-orders/{n} for a Created 450-line order takes 2.7 to 3.5 s (see the AsSplitQuery sweep note above), and the front end's stock lookup reads GET /stock?itemType=RawMaterial in 5 sequential pages at 0.6 to 1.2 s each (architecture 16, #232). Owners: T-008/T-029, T-009, the lookup strategy.
+- backend-developer (T-066, owner Q2): with section 5 data the first requests after API start are slow (sign-in 9.0 s, first Stock page 5.8 s); later openings 0.2 to 0.4 s.
+- backend-developer (T-066): four concurrent 450-line production order creates returned 500 "SQLite Error 5: database is locked" from WriteTransaction.cs (a writer waited past the 30 s busy timeout). The seed now creates orders one at a time.
+- frontend-developer (T-066, T-053 test): the Vitest 500-line test in SendMaterialsScreen.test.tsx hits its 120 s timeout when the machine is busy (failed scripts\test.ps1 twice under load; passes alone).
+- frontend-developer (T-066, T-043/T-063 tests): thin-slice.spec.ts expects its new item on Stock page 1; when ship-sales-order.spec.ts (about 500 Part items) runs in the other worker it lands on a later page. Order-dependent; passed alone and in the second full run.

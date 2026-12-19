@@ -74,7 +74,7 @@ There is no front end in v1, so every task is owned by `backend-developer` and r
 | T-063 | (v1.2) Ship a sales order | frontend-developer | T-061 | done |
 | T-064 | (v1.2) Users: list and add | frontend-developer | T-043, T-045 | done |
 | T-065 | (v1.2) User detail: roles, access, password | frontend-developer | T-046, T-064 | done |
-| T-066 | (v1.2) Close-out: safe text, roles, storage, performance across every screen | frontend-developer | T-048 to T-065 | todo |
+| T-066 | (v1.2) Close-out: safe text, roles, storage, performance across every screen | frontend-developer | T-048 to T-065 | done |
 
 **Build phase complete (2026-11-21):** 22 of 22 tasks done, each reviewed by `code-reviewer` and committed as `T-0NN: ...` (last: `d09c6db T-021`). No task is open. Nothing was added after the decision on a full "only writer" guard for movements (decision #112: not adopted, so no post-QA task).
 
